@@ -69,11 +69,27 @@ void App::drawRing() {
   if (hf > 1) hf = 1;
   if (mf < 0) mf = 0;
   if (mf > 1) mf = 1;
-  if (abs(c_.cy0 - cx) < 180 && abs(c_.cy1 - cx) < 180 && c_.cx0 > 60 && c_.cx1 < b_.w - 60) return;   // 輪に掛からない帯
-  c_.arc(cx, cx, 221, 233, 0, 360, rgb(10, 9, 8));
-  c_.arc(cx, cx, 222, 232, 100, 260, RED_D); c_.arc(cx, cx, 222, 232, 280, 440, BLUE_D);
-  if (hf > 0) c_.arc(cx, cx, 222, 232, 100, 100 + 160 * (float)hf, hf > 0.3 ? RED : rgb(255, 120, 40));
-  if (mf > 0) c_.arc(cx, cx, 222, 232, 440 - 160 * (float)mf, 440, BLUE);
+  // 輪の画素を 1 回だけなめる（角度は 0 = 右・時計回り。HP は 100°→260°、MP は 440°→280° へ伸びる）
+  const int r0 = 221, r1 = 233; const float hEnd = 100 + 160 * (float)hf, mStart = 440 - 160 * (float)mf;
+  const uint16_t hcol = hf > 0.3 ? RED : rgb(255, 120, 40), base = rgb(10, 9, 8);
+  for (int j = c_.cy0; j < c_.cy1; j++) {
+    int dy = j - cx; if (dy < -r1 || dy > r1) continue;
+    int hw = (int)sqrtf((float)(r1 * r1 - dy * dy)), hi = (dy > -r0 && dy < r0) ? (int)sqrtf((float)(r0 * r0 - dy * dy)) : -1;
+    for (int side = 0; side < 2; side++) {
+      int xa = side ? cx + (hi < 0 ? 0 : hi + 1) : cx - hw, xb = side ? cx + hw + 1 : cx - (hi < 0 ? 0 : hi);
+      if (xa < c_.cx0) xa = c_.cx0;
+      if (xb > c_.cx1) xb = c_.cx1;
+      for (int i = xa; i < xb; i++) {
+        int ddx = i - cx, d2 = ddx * ddx + dy * dy; uint16_t col = base;
+        if (d2 >= 222 * 222 && d2 <= 232 * 232) {
+          float a = atan2f((float)dy, (float)ddx) * 57.29578f; if (a < 0) a += 360;
+          if (a >= 100 && a <= 260) col = a <= hEnd && hf > 0 ? hcol : RED_D;
+          else { float a2 = a < 90 ? a + 360 : a; if (a2 >= 280 && a2 <= 440) col = a2 >= mStart && mf > 0 ? BLUE : BLUE_D; }
+        }
+        *c_.at(i, j) = col;
+      }
+    }
+  }
 }
 void App::drawCap(const char* place) {
   if (!c_.live() || c_.cy0 >= 58) return;

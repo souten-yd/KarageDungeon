@@ -4,13 +4,21 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include "Theme.h"
+#if defined(ESP_PLATFORM)
+#include <esp_heap_caps.h>
+#endif
 
 namespace kdui {
 using kd::Action;
 
 App::App(const Board& b, Host& host, kd::Game& game, const Settings& set) : b_(b), host_(host), g_(game), set_(set) {
   bandH_ = 24;
+  // 帯は内蔵 RAM に置く（PSRAM への書き込みは遅い。ふつうの malloc は大きいと PSRAM へ行く）
+#if defined(ESP_PLATFORM)
+  band_ = (uint16_t*)heap_caps_malloc((size_t)b_.w * bandH_ * 2, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+#else
   band_ = (uint16_t*)malloc((size_t)b_.w * bandH_ * 2);
+#endif
   if (b_.round) {
     S = {&kdfont::kFace16, 1, false}; Sb = {&kdfont::kFace16, 1, true}; M = {&kdfont::kFace24, 1, false}; B = {&kdfont::kFace24, 1, true};
     Lg = {&kdfont::kFace16, 2, true}; XL = {&kdfont::kFace16, 4, true};
