@@ -1,0 +1,15 @@
+spritekiln: 1
+shadow: null
+camera: {pitch: 38, scale: 0.044, center: [0.06, 0.95, 0]}
+extends: humanoid
+name: unjob
+# 無職: 革の服・はちまき・短い剣。元の絵は web/assets/unjob.png
+brief: {summary: 革の服の無職。はちまきと短い剣, must_keep: [革の服, 短い剣], simplify: []}
+ramps:
+  tan: ["#20140c", "#4a3020", "#7a5236", "#a8764c", "#d4a070"]
+  brown: ["#1c1008", "#3a2210", "#5c3a1c", "#80542c", "#a8783c"]
+materials:
+  cloth: {ramp: tan}
+  hair: {ramp: brown}
+use:
+  - {kit: sword, as: sword, at: wrist_R, with: {length: 0.34}}

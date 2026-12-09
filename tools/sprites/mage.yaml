@@ -1,0 +1,15 @@
+spritekiln: 1
+shadow: null
+camera: {pitch: 38, scale: 0.044, center: [0.06, 0.95, 0]}
+extends: humanoid
+name: mage
+# 魔術師: 青いローブ・青い三角帽・杖。元の絵は web/assets/mage.png
+brief: {summary: 青いローブの魔術師。帽子と杖, must_keep: [青いローブ, 帽子, 杖], simplify: []}
+ramps:
+  robe: ["#0a1030", "#142a70", "#2448b8", "#4a78e8", "#98baff"]
+materials:
+  cloth: {ramp: robe}
+remove: [use.sword]
+use:
+  - {kit: hat, with: {}}
+  - {kit: staff, at: wrist_R}

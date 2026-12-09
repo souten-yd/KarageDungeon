@@ -1,0 +1,22 @@
+spritekiln: 1
+shadow: null
+camera: {pitch: 38, scale: 0.044, center: [0.06, 0.95, 0]}
+extends: humanoid
+name: paladin
+# 聖騎士: 金の鎧・盾・槌。元の絵は web/assets/paladin.png
+brief: {summary: 金の鎧の聖騎士。盾と槌, must_keep: [金の鎧, 盾, 槌], simplify: [紋章なし]}
+ramps:
+  white: ["#2a2418", "#6a5c3c", "#a89868", "#e0d098", "#fff4cc"]
+materials:
+  cloth: {ramp: white}
+  steel: {ramp: gold, finish: metal, gamma: 0.8}
+  gold: {ramp: gold, finish: metal}
+parts:
+  torso: {material: steel}
+  arm_L: {material: steel}
+  leg_L: {material: steel}
+remove: [use.sword]
+use:
+  - {kit: helmet, with: {crest: 0, opening: 0.32, brow: 0.26, nasal: false}}
+  - {kit: hammer, as: hammer, at: wrist_R}
+  - {kit: shield, at: wrist_L}
