@@ -1,2 +1,2 @@
 #pragma once
-#define KD_VERSION "0.1.1"
+#define KD_VERSION "0.1.2"
