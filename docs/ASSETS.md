@@ -65,6 +65,7 @@ tools/assets/test/run.sh                     # host 試験（ADPCM の C++ と P
 
 - 絵の大きさは `tools/assets/sizes.json`（画面の設計者 Fable の表。docs/UI_DESIGN.md 9・10 章）。処理は `tools/assets/fit.py`（見本 `tools/mock` と同じ関数。`build.py` はそれを呼ぶだけ）。表を書き換えて `build.py --only images` を流せば作り直す。`python3 tools/assets/fit.py` は機種ごとの見積りの表を出す。class に `"builtin": false` を書くと本体へ埋めない（既定は埋める）。
 - BGM のループの頭は `tools/assets/loops.json`（秒）。
+- 声（`sfx/voice_*.kda`）は Irodori で作り直した物（道具は `tools/voice/README.md`）。`web/audio` の外に置く: 環境変数 `KD_VOICE_DIR`（`tools/voice/finalize.py` の出力 `device/`）の `voice_*.wav|ogg|flac` を拾い、同じ名の `web/audio` の声（元の版の `voice_grandma_die`）は置き換える。`KD_VOICE_DIR=… python3 tools/assets/build.py --only audio`。声は本体へ埋めない（`is_builtin`）。`web/audio` が無くても `KD_VOICE_DIR` だけで声は作れる。
 - 作り済みは更新時刻と設定の印（`.stamp`）で飛ばす。`.stamp` は配布の木から外れる（manifest・目録に載らない）。
 - `out/` は git に入れない。`builtin_assets.h`（絵＋効果音の C の配列。約 7MB の文字）も生成物で、`pio run` の前処理（`tools/assets/pio_pre.py`）が無ければ作る。素材・`sizes.json` を変えたら `build.py` を手で流してから `pio run`。
 

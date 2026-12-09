@@ -162,34 +162,39 @@
   "speaker": "mbv_f",
   "text": "ふん…。",
   "where": "女の中ボスのHP 66% を切った時。MBV_LINES.f_mid[0]（機器では台詞の番号と声の番号を同じにして鳴らす）",
-  "tts": "ふん……。"
+  "tts": "ふん……。",
+  "lenient": true
  },
  {
   "key": "voice_mbv_f_mid_2",
   "speaker": "mbv_f",
   "text": "それだけ? ……",
   "where": "女の中ボスのHP 66% を切った時。MBV_LINES.f_mid[1]（機器では台詞の番号と声の番号を同じにして鳴らす）",
-  "tts": "それだけ？……"
+  "tts": "それだけ？……",
+  "lenient": true
  },
  {
   "key": "voice_mbv_f_mid_3",
   "speaker": "mbv_f",
   "text": "まだ、戦えるわ。",
-  "where": "女の中ボスのHP 66% を切った時。MBV_LINES.f_mid[2]（機器では台詞の番号と声の番号を同じにして鳴らす）"
+  "where": "女の中ボスのHP 66% を切った時。MBV_LINES.f_mid[2]（機器では台詞の番号と声の番号を同じにして鳴らす）",
+  "lenient": true
  },
  {
   "key": "voice_mbv_m_low_1",
   "speaker": "mbv_m",
   "text": "まさか…!",
   "where": "男の中ボスのHP 33% を切った時。MBV_LINES.m_low[0]（機器では台詞の番号と声の番号を同じにして鳴らす）",
-  "tts": "まさか……！"
+  "tts": "まさか……！",
+  "lenient": true
  },
  {
   "key": "voice_mbv_m_low_2",
   "speaker": "mbv_m",
   "text": "貴様…本気か…!",
   "where": "男の中ボスのHP 33% を切った時。MBV_LINES.m_low[1]（機器では台詞の番号と声の番号を同じにして鳴らす）",
-  "tts": "貴様……本気か……！"
+  "tts": "貴様……本気か……！",
+  "lenient": true
  },
  {
   "key": "voice_mbv_m_low_3",
@@ -203,14 +208,16 @@
   "speaker": "mbv_f",
   "text": "…!",
   "where": "女の中ボスのHP 33% を切った時。MBV_LINES.f_low[0]（機器では台詞の番号と声の番号を同じにして鳴らす）",
-  "tts": "はっ……！"
+  "tts": "はっ……！",
+  "lenient": true
  },
  {
   "key": "voice_mbv_f_low_2",
   "speaker": "mbv_f",
   "text": "力…が…",
   "where": "女の中ボスのHP 33% を切った時。MBV_LINES.f_low[1]（機器では台詞の番号と声の番号を同じにして鳴らす）",
-  "tts": "ちから……が……"
+  "tts": "ちから……が……",
+  "lenient": true
  },
  {
   "key": "voice_mbv_f_low_3",
@@ -224,14 +231,16 @@
   "speaker": "mbv_m",
   "text": "…終わり…か。",
   "where": "男の中ボスの撃破時（90F 以外）。MBV_LINES.m_die[0]（機器では台詞の番号と声の番号を同じにして鳴らす）",
-  "tts": "……終わり……か。"
+  "tts": "……終わり……か。",
+  "lenient": true
  },
  {
   "key": "voice_mbv_m_die_2",
   "speaker": "mbv_m",
   "text": "くっ…!!",
   "where": "男の中ボスの撃破時（90F 以外）。MBV_LINES.m_die[1]（機器では台詞の番号と声の番号を同じにして鳴らす）",
-  "tts": "くっ……！！"
+  "tts": "くっ……！！",
+  "lenient": true
  },
  {
   "key": "voice_mbv_m_die_3",
@@ -245,7 +254,8 @@
   "speaker": "mbv_f",
   "text": "…ふふ…",
   "where": "女の中ボスの撃破時（90F 以外）。MBV_LINES.f_die[0]（機器では台詞の番号と声の番号を同じにして鳴らす）",
-  "tts": "……ふふ……"
+  "tts": "……ふふ……",
+  "lenient": true
  },
  {
   "key": "voice_mbv_f_die_2",
@@ -259,6 +269,7 @@
   "speaker": "mbv_f",
   "text": "…これで…解放…",
   "where": "女の中ボスの撃破時（90F 以外）。MBV_LINES.f_die[2]（機器では台詞の番号と声の番号を同じにして鳴らす）",
-  "tts": "……これで……解放……"
+  "tts": "……これで……解放……",
+  "lenient": true
  }
 ]
