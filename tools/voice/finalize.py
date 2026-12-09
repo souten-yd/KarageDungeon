@@ -20,7 +20,7 @@ for p in sorted((out / "wav").glob("voice_*.wav")):
     with tempfile.TemporaryDirectory() as td:   # 16k へ（ffmpeg の既定のローパスつき）
         t = pathlib.Path(td) / "in.wav"; sf.write(str(t), x.astype(np.float32), sr, subtype="FLOAT")
         o = pathlib.Path(td) / "o.wav"
-        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(t), "-ac", "1", "-ar", str(SR), "-sample_fmt", "flt", str(o)], check=True)
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(t), "-ac", "1", "-ar", str(SR), "-c:a", "pcm_f32le", str(o)], check=True)
         y, _ = sf.read(str(o), always_2d=False)
     win = int(0.05 * SR)
     env = np.sqrt(np.convolve(y * y, np.ones(win) / win, mode="same"))
