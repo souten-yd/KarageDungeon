@@ -36,6 +36,7 @@
 - 画像: `img/<名前>.kds`（見出し `KDS1`・幅・高さ・コマ数・RGB565 リトルエンディアン・透明は 1 色のキー `0xF81F`（マゼンタ）。大きさは ui の設計で決める）。
 - 効果音・声: `sfx/<名前>.wav`（16kHz・モノラル・16bit PCM）。
 - BGM: `bgm/<名前>.kda`（見出し `KDA1`・16kHz モノラル IMA-ADPCM・ループ点）。8KB/秒。全曲で約 93MB。
+- **例外: 背景 3 枚（タイトル・町・クリア）は JPEG**（`img/<機種>/bg_*.jpg`・baseline・品質 72。2026-12-10 承認）。生の RGB565 だと 3 枚で CoreS3 0.46MB・StopWatch 1.3MB になるため。画面に入るとき 1 回だけ PSRAM のスプライトへ展開し、帯へ写す（`src/main.cpp` の `DeviceHost::background`）。
 - 本体に埋め込むのは: ui が使う全部の絵（像は 4MB 以下）・効果音。BGM・声・大きな背景は SD かストリーミング。
 - `manifest`（パス・大きさ・CRC32）を 1 つ作り、3 つの道で共有。照合はアプリ。
 - SD の置き場は `/apps/karaage/data/<パス>`。ControlDeck の `data-index`（CDIDX1）も同じ道具で作る。

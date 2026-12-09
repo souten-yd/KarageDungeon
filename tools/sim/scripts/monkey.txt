@@ -1,0 +1,8 @@
+monkey 6000 1
+shot m1
+monkey 6000 2
+shot m2
+act newgame 2
+floor 55
+monkey 6000 3
+shot m3
