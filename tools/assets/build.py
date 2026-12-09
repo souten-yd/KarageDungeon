@@ -4,7 +4,7 @@
   python3 tools/assets/build.py                  # 全部（画像・音・manifest・目録・本体へ埋め込む header）
   python3 tools/assets/build.py --only images    # images | audio | meta（manifest・目録・header だけ作り直す）
   python3 tools/assets/build.py --force          # 作り済みでも作り直す
-  python3 tools/assets/build.py --preview        # 画像の縮小の比べ（out/preview/*.png）
+  python3 tools/assets/fit.py                    # 機種ごとの絵の大きさの見積り（表）
 
 出力: out/data/（SD の /apps/karaage/data/ と ControlDeck の素材の置き場へそのまま置ける形）・out/data-index.txt（CDIDX1）・
       out/<機種>/builtin_assets.h（本体へ埋め込む物）。out/ は git に入れない。
@@ -21,6 +21,7 @@ from concurrent.futures import ThreadPoolExecutor
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import adpcm  # noqa: E402
+import fit  # noqa: E402
 import kdfmt  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
@@ -49,89 +50,48 @@ def is_fresh(dst, src, stamp=None):
     return True
 
 
-# ---------------- 画像
-def spec_for(name, sizes):
-    if name in sizes.get("overrides", {}):
-        return sizes["overrides"][name]
-    for r in sizes["rules"]:
-        if fnmatch.fnmatch(name, r["match"]):
-            return r
-    raise SystemExit("sizes.json に合う規則が無い: " + name)
-
-
-def resize(img, size, method):
-    from PIL import Image
-    if img.size == tuple(size):
-        return img.convert("RGBA")
-    flt = {"area": Image.BOX, "nearest": Image.NEAREST, "bilinear": Image.BILINEAR, "bicubic": Image.BICUBIC, "lanczos": Image.LANCZOS}[method]
-    img = img.convert("RGBA")
-    # 透明の縁の色が混ざって汚れないよう、α で重みを付けた色（premultiplied = "RGBa"）で縮めてから戻す
-    return img.convert("RGBa").resize(tuple(size), flt).convert("RGBA")
-
-
-def build_images(force, sizes):
-    from PIL import Image
-    src_dir = os.path.join(WEB, "assets")
-    names = sorted(f[:-4] for f in os.listdir(src_dir) if f.endswith(".png"))
+# ---------------- 画像（変換は tools/assets/fit.py。見本 tools/mock と同じ関数）
+def build_images(force):
+    import hashlib
+    SRC = os.path.join(WEB, "assets")
+    fit_hash = hashlib.sha1(open(os.path.join(HERE, "fit.py"), "rb").read()).hexdigest()[:12]
+    names = list(fit.SIZES["images"])
     n = 0
+    want = {}
     for board in BOARDS:
         os.makedirs(os.path.join(DATA, "img", board), exist_ok=True)
-    stamp_all = json.dumps(sizes, sort_keys=True)
     for name in names:
-        r = spec_for(name, sizes)
-        if r.get("skip"):
-            continue
-        src = os.path.join(src_dir, name + ".png")
-        im = Image.open(src)
+        s = fit.spec(name)
+        srcs = [os.path.join(SRC, s["from"] + ".png")] + ([os.path.join(SRC, s["from"] + "_walk.png")] if s.get("frames", 1) == 2 else [])
+        mt = max(os.path.getmtime(p) for p in srcs)
+        ext = ".jpg" if s.get("format") == "jpg" else ".kds"
         for board in BOARDS:
-            dst = os.path.join(DATA, "img", board, name + ".kds")
-            stamp = json.dumps([r[board], r.get("method", "area")])
-            if not force and is_fresh(dst, src, stamp):
+            dst = os.path.join(DATA, "img", board, name + ext)
+            want.setdefault(board, set()).add(name + ext)
+            stamp = json.dumps([s, board, fit_hash], sort_keys=True)
+            if not force and os.path.exists(dst) and os.path.getmtime(dst) >= mt and os.path.exists(dst + ".stamp") and open(dst + ".stamp").read() == stamp:
                 continue
-            data = kdfmt.kds_bytes(resize(im, r[board], r.get("method", "area")))
+            frames = fit.fit(name, board)
+            if ext == ".jpg":
+                import io
+                buf = io.BytesIO()
+                frames[0].save(buf, "JPEG", quality=s.get("quality", 72), optimize=True)   # baseline（M5GFX の drawJpg が読める）
+                data = buf.getvalue()
+            else:
+                data = kdfmt.kds_bytes(frames)
             with open(dst, "wb") as f:
                 f.write(data)
             with open(dst + ".stamp", "w") as f:
                 f.write(stamp)
             n += 1
-    # 表から消えた・skip になった物を掃除
-    keep = {name for name in names if not spec_for(name, sizes).get("skip")}
-    for board in BOARDS:
+    for board in BOARDS:   # 表から消えた物・旧形式（.wav や古い名前）を掃除
         d = os.path.join(DATA, "img", board)
         for f in os.listdir(d):
-            if f.endswith(".kds") and f[:-4] not in keep:
-                os.remove(os.path.join(d, f))
-    print("画像: %d 枚を作った（全 %d 種 × %d 機種）" % (n, len(keep), len(BOARDS)))
-
-
-def preview(sizes):
-    """縮小の方法の比べ: 行ごとに 元・area・nearest・bilinear・lanczos を並べ、濃い灰色の背景に重ねて見る"""
-    from PIL import Image
-    os.makedirs(os.path.join(OUT, "preview"), exist_ok=True)
-    pick = ["hero", "slime", "bat", "golem", "mb_nyx", "boss_karaage", "icon_sword", "icon_potion_s", "tile_wall", "chest", "summon_kitsune", "ghost"]
-    for board in BOARDS:
-        rows = []
-        for name in pick:
-            r = spec_for(name, sizes)
-            im = Image.open(os.path.join(WEB, "assets", name + ".png"))
-            tiles = [im.convert("RGBA")]
-            for m in ["area", "nearest", "bilinear", "lanczos"]:
-                tiles.append(resize(im, r[board], m))
-            rows.append(tiles)
-        scale = 3
-        cw = max(t.size[0] for row in rows for t in row)
-        sheet = Image.new("RGBA", (5 * (cw * scale + 4), sum(max(t.size[1] for t in row) * scale + 4 for row in rows)), (60, 60, 70, 255))
-        y = 0
-        for row in rows:
-            x = 0
-            for i, t in enumerate(row):
-                t2 = t.resize((t.size[0] * scale, t.size[1] * scale), Image.NEAREST) if i else t.resize((t.size[0] * scale // max(1, t.size[0] // cw or 1), t.size[1] * scale // max(1, t.size[0] // cw or 1)), Image.NEAREST)
-                sheet.alpha_composite(t2, (x, y))
-                x += cw * scale + 4
-            y += max(t.size[1] for t in row) * scale + 4
-        p = os.path.join(OUT, "preview", board + ".png")
-        sheet.convert("RGB").save(p)
-        print("比べ:", p)
+            if (f.endswith(".kds") or f.endswith(".jpg")) and f not in want[board]:
+                for p in (os.path.join(d, f), os.path.join(d, f + ".stamp")):
+                    if os.path.exists(p):
+                        os.remove(p)
+    print("画像: %d 件を作った（全 %d 種 × %d 機種）" % (n, len(names), len(BOARDS)))
 
 
 # ---------------- 音
@@ -219,12 +179,13 @@ def build_audio(force, jobs):
 
 
 # ---------------- manifest・目録・本体へ埋め込む header
-def is_builtin(rel, sizes):
+def is_builtin(rel, sizes=None):
+    """本体（像）へ埋める物: 絵（背景の JPEG も。sizes.json の class に "builtin": false があれば外す）・声以外の効果音・manifest"""
     if rel.startswith("sfx/") and not rel.startswith("sfx/voice_"):
         return True
     if rel.startswith("img/"):
-        board, name = rel.split("/")[1], os.path.basename(rel)[:-4]
-        return bool(spec_for(name, sizes).get("builtin", True))
+        name = os.path.splitext(os.path.basename(rel))[0]
+        return bool(fit.spec(name).get("builtin", True))
     return rel == "manifest.txt"
 
 
@@ -284,16 +245,12 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--only", choices=["images", "audio", "meta"])
     ap.add_argument("--force", action="store_true")
-    ap.add_argument("--preview", action="store_true")
     ap.add_argument("--jobs", type=int, default=min(8, os.cpu_count() or 2))
     a = ap.parse_args()
-    sizes = load_json("sizes.json")
-    if a.preview:
-        preview(sizes)
-        return
+    sizes = None
     os.makedirs(DATA, exist_ok=True)
     if a.only in (None, "images"):
-        build_images(a.force, sizes)
+        build_images(a.force)
     if a.only in (None, "audio"):
         build_audio(a.force, a.jobs)
     build_meta(sizes)

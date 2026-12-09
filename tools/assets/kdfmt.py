@@ -21,19 +21,24 @@ def rgb565(r, g, b):
     return ((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3)
 
 
-def kds_bytes(img, alpha_threshold=128):
-    """PIL の RGBA 画像 → KDS1（コマ数 1）。α が閾値未満の画素は透明のキー。不透明なのにキーと同じ色になる画素は 1 つずらす"""
-    img = img.convert("RGBA")
-    w, h = img.size
-    px = img.load()
-    out = bytearray(struct.pack("<4sHHHH", b"KDS1", w, h, 1, 0))
-    for y in range(h):
-        for x in range(w):
-            r, g, b, a = px[x, y]
-            v = KEY if a < alpha_threshold else rgb565(r, g, b)
-            if a >= alpha_threshold and v == KEY:
-                v = KEY - 1
-            out += struct.pack("<H", v)
+def kds_bytes(frames):
+    """fit.fit() の [コマ（RGBA）…] → KDS1。コマは同じ大きさの縦並び。大きさが違うコマは、下端の中央をそろえた最大の枠へ置く
+    （＝足もとは常にコマの下端の中央。画面側はそこをマスの下端の中央に合わせる）。α<128 は透明のキー、不透明なのにキーと同じ色になる画素は 1 つずらす"""
+    from PIL import Image
+    cw = max(f.width for f in frames)
+    ch = max(f.height for f in frames)
+    out = bytearray(struct.pack("<4sHHHH", b"KDS1", cw, ch, len(frames), 0))
+    for fr in frames:
+        canvas = Image.new("RGBA", (cw, ch), (0, 0, 0, 0))
+        canvas.paste(fr.convert("RGBA"), ((cw - fr.width) // 2, ch - fr.height))
+        px = canvas.load()
+        for y in range(ch):
+            for x in range(cw):
+                r, g, b, a = px[x, y]
+                v = KEY if a < 128 else rgb565(r, g, b)
+                if a >= 128 and v == KEY:
+                    v = KEY - 1
+                out += struct.pack("<H", v)
     return bytes(out)
 
 

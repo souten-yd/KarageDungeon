@@ -118,6 +118,10 @@ class Assets {
     return im;
   }
 
+  // 背景（JPEG・img/<機種>/bg_*.jpg）。返す pointer は get() と同じ扱い（pin しなければ次の get で消えうる。描いたら捨ててよい）
+  static String backgroundPath(const char *name) { return String("img/") + board::kName + "/" + name + ".jpg"; }
+  const uint8_t *loadBackground(const char *name, uint32_t &size, bool pin = false) { return get(backgroundPath(name).c_str(), size, pin); }
+
   size_t cachedBytes() const { return cachedBytes_; }
   void setBudget(size_t bytes) { budget_ = bytes; }
 
