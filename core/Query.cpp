@@ -114,9 +114,14 @@ Aim skillTiles(const Game& g, int i, int dir) {
   if (job == 0) {
     if (i == 0) add(a.tiles, p.tx + v[0], p.ty + v[1]);
     else if (i == 1) {
-      // 元の JS は動いた先を起点に次の k を足すため、1・3・6 マス先へ順に着地する（途中のマスは飛び越す）。着地したマスを並べる
+      // fixOriginalBugs: 1・2・3 マス先を順に調べ、途中の壁・敵で止まる。着地するのは最後のマス（tiles.back()）
+      // 元の JS（fix 無し）は動いた先を起点に次の k を足すため、1・3・6 マス先へ順に着地する
       int cx = p.tx, cy = p.ty;
-      for (int k = 1; k <= 3; k++) { int x = cx + v[0] * k, y = cy + v[1] * k; if (!g.map.isFloor(x, y) || g.enemyAt(x, y)) break; cx = x; cy = y; a.tiles.push_back({x, y}); }
+      for (int k = 1; k <= 3; k++) {
+        int x = (g.fixOriginalBugs ? p.tx : cx) + v[0] * k, y = (g.fixOriginalBugs ? p.ty : cy) + v[1] * k;
+        if (!g.map.isFloor(x, y) || g.enemyAt(x, y)) break;
+        cx = x; cy = y; a.tiles.push_back({x, y});
+      }
     } else area(a.tiles, p.tx, p.ty, 2);
   } else if (job == 1) {
     if (i == 0) area(a.tiles, p.tx, p.ty, 1);

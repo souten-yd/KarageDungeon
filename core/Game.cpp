@@ -1586,15 +1586,16 @@ struct Game::Impl {
         fx(FxKind::Arc, p.tx, p.ty, p.dirIdx, 1);
       } else if (i == 1) {
         const int* v = DIRS[p.dirIdx];
-        int moved = 0;
+        int moved = 0, sx0 = p.tx, sy0 = p.ty;
+        const bool fixD = G.fixOriginalBugs;  // 元の JS は動いた先を起点に k を足すため 1・3・6 マス先へ飛んだ
         for (int k = 1; k <= 3; k++) {
-          int nx = p.tx + v[0] * k, ny = p.ty + v[1] * k;
+          int nx = (fixD ? sx0 : p.tx) + v[0] * k, ny = (fixD ? sy0 : p.ty) + v[1] * k;
           if (!isFloor(nx, ny) || enemyAt(nx, ny)) break;
           p.tx = nx; p.ty = ny; moved = k;
           fx(FxKind::Dash, p.tx, p.ty, k);
         }
         if (moved) {
-          { Event& e = E(Ev::PlayerMoved); e.b = p.tx - v[0] * moved; e.c = p.ty - v[1] * moved; e.d = p.tx; e.e = p.ty; }
+          { Event& e = E(Ev::PlayerMoved); e.b = sx0; e.c = sy0; e.d = p.tx; e.e = p.ty; }
           flt(pxOf(p.tx), pxOf(p.ty) - 24, "突進!", 0x8AE8FF, 14);
           shake(4);
         }
