@@ -23,6 +23,7 @@ sys.path.insert(0, HERE)
 import adpcm  # noqa: E402
 import fit  # noqa: E402
 import kdfmt  # noqa: E402
+import sprites  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
 WEB = os.path.join(ROOT, "web")
@@ -58,10 +59,31 @@ def build_images(force):
     names = list(fit.SIZES["images"])
     n = 0
     want = {}
+    h = hashlib.sha1(open(os.path.join(HERE, "sprites.py"), "rb").read())
+    for dp, _, fn in sorted(os.walk(sprites.SRC)):
+        for f in sorted(fn):
+            h.update(open(os.path.join(dp, f), "rb").read())
+    sprite_hash = h.hexdigest()[:12]
     for board in BOARDS:
         os.makedirs(os.path.join(DATA, "img", board), exist_ok=True)
     for name in names:
         s = fit.spec(name)
+        if s.get("device") is False:      # 旧の AI 絵（キャラの体）。機器の素材には入れない
+            continue
+        if s.get("sprite"):               # SpriteKiln の絵（assets/sprites/）から作る大きな絵
+            for board in BOARDS:
+                dst = os.path.join(DATA, "img", board, name + ".kds")
+                want.setdefault(board, set()).add(name + ".kds")
+                src = os.path.join(sprites.SRC, s["sprite"], board, "portrait.png")
+                stamp = json.dumps([s, board, sprite_hash])
+                if not force and os.path.exists(dst) and os.path.exists(dst + ".stamp") and open(dst + ".stamp").read() == stamp:
+                    continue
+                with open(dst, "wb") as f:
+                    f.write(kdfmt.kds_bytes([sprites.portrait(s["sprite"], board)]))
+                with open(dst + ".stamp", "w") as f:
+                    f.write(stamp)
+                n += 1
+            continue
         srcs = [os.path.join(SRC, s["from"] + ".png")] + ([os.path.join(SRC, s["from"] + "_walk.png")] if s.get("frames", 1) == 2 else [])
         mt = max(os.path.getmtime(p) for p in srcs)
         ext = ".jpg" if s.get("format") == "jpg" else ".kds"
@@ -84,10 +106,26 @@ def build_images(force):
             with open(dst + ".stamp", "w") as f:
                 f.write(stamp)
             n += 1
+    for board in BOARDS:   # キャラの体の絵の束（job_<job>_<動作>.kds・job_<job>.idx）
+        for job in sprites.JOBS:
+            stamp = json.dumps(["job", job, board, sprite_hash])
+            dst = os.path.join(DATA, "img", board, "job_%s.idx" % job)
+            want[board].update(["job_%s_%s.kds" % (job, a) for a in sprites.ANIMS] + ["job_%s.idx" % job])
+            if not force and os.path.exists(dst) and os.path.exists(dst + ".stamp") and open(dst + ".stamp").read() == stamp:
+                continue
+            frames, idx, info = sprites.bundle(job, board)
+            for a in sprites.ANIMS:
+                with open(os.path.join(DATA, "img", board, "job_%s_%s.kds" % (job, a)), "wb") as f:
+                    f.write(kdfmt.kds_bytes(frames[a]))
+            with open(dst, "wb") as f:
+                f.write(idx)
+            with open(dst + ".stamp", "w") as f:
+                f.write(stamp)
+            n += 1
     for board in BOARDS:   # 表から消えた物・旧形式（.wav や古い名前）を掃除
         d = os.path.join(DATA, "img", board)
         for f in os.listdir(d):
-            if (f.endswith(".kds") or f.endswith(".jpg")) and f not in want[board]:
+            if (f.endswith(".kds") or f.endswith(".jpg") or f.endswith(".idx")) and f not in want[board]:
                 for p in (os.path.join(d, f), os.path.join(d, f + ".stamp")):
                     if os.path.exists(p):
                         os.remove(p)
@@ -190,6 +228,8 @@ def is_builtin(rel, sizes=None):
         return True
     if rel.startswith("img/"):
         name = os.path.splitext(os.path.basename(rel))[0]
+        if name.startswith("job_"):
+            return True
         return bool(fit.spec(name).get("builtin", True))
     return rel == "manifest.txt"
 
