@@ -79,7 +79,7 @@ def build_images(force):
                 if not force and os.path.exists(dst) and os.path.exists(dst + ".stamp") and open(dst + ".stamp").read() == stamp:
                     continue
                 with open(dst, "wb") as f:
-                    f.write(kdfmt.kds_bytes([sprites.portrait(s["sprite"], board)]))
+                    f.write(kdfmt.kds_best([sprites.portrait(s["sprite"], board)]))
                 with open(dst + ".stamp", "w") as f:
                     f.write(stamp)
                 n += 1
@@ -100,7 +100,7 @@ def build_images(force):
                 frames[0].save(buf, "JPEG", quality=s.get("quality", 72), optimize=True)   # baseline（M5GFX の drawJpg が読める）
                 data = buf.getvalue()
             else:
-                data = kdfmt.kds_bytes(frames)
+                data = kdfmt.kds_best(frames)
             with open(dst, "wb") as f:
                 f.write(data)
             with open(dst + ".stamp", "w") as f:
@@ -116,7 +116,7 @@ def build_images(force):
             frames, idx, info = sprites.bundle(job, board)
             for a in sprites.ANIMS:
                 with open(os.path.join(DATA, "img", board, "job_%s_%s.kds" % (job, a)), "wb") as f:
-                    f.write(kdfmt.kds_bytes(frames[a]))
+                    f.write(kdfmt.kds_best(frames[a]))
             with open(dst, "wb") as f:
                 f.write(idx)
             with open(dst + ".stamp", "w") as f:
