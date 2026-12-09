@@ -1,0 +1,144 @@
+spritekiln: 1
+name: summon_hotori
+kind: character
+size: 64
+directions: [s, se, e, ne, n]
+shadow: null
+palette: gothic
+camera: {pitch: 38, scale: 0.044, center: [0.0, 0.7, 0]}
+# 雷鳥 ホトリ: 雷をまとう水色の鳥。大きな翼・白い胸・黄のくちばし・飛ぶ。体当たり
+brief: {summary: 水色の大きな翼の雷鳥, must_keep: [水色の大きな翼, 灰白の体, 黄のくちばしと足, 雷の火花], simplify: []}
+ramps:
+  blue:  ["#06183a", "#10449a", "#2a84e0", "#60c0ff", "#b8e8ff"]
+  white: ["#2a3040", "#707c94", "#aab4c8", "#dce4f0", "#ffffff"]
+  beak:  ["#4a2a06", "#a8660c", "#e0a01c", "#ffd040", "#fff090"]
+  bolt:  ["#206090", "#60c0ff", "#b0f0ff", "#f0ffff", "#ffffff"]
+  eye:   ["#100808", "#100808", "#fff8e0", "#fff8e0", "#fff8e0"]
+materials:
+  blue: {ramp: blue, two_sided: true}
+  white: {ramp: white}
+  beak: {ramp: beak}
+  bolt: {ramp: bolt, emissive: true, band: 3}
+  eye: {ramp: eye, bands: [0, 2]}
+channels:
+  root: [0, 0, 0]
+  bob: 0
+  lean: 0
+  twist: 0
+  head_pitch: 0
+  jaw: 0
+  wing_L: 0.5
+  flap: 0
+  spark: 0
+  foot_L: [0.08, -0.12, 0.0]
+bones:
+  body: {parent: root, pos: "[0, 0.62 + bob, 0]", rot: "[lean, twist, 0]"}
+  head: {parent: body, pos: [0, 0.26, 0.14], inherit_rot: false, rot: "[lean*0.3 + head_pitch, twist, 0]"}
+  jawb: {parent: head, pos: [0, -0.03, 0.12], rot: "[jaw, 0, 0]"}
+  foot_L: {parent: body, pos: "foot_L"}
+  tailb: {parent: body, pos: [0, 0.0, -0.26], rot: "[lean*0.3 - 0.2, 0, 0]"}
+  wroot_L: {parent: body, pos: [0.14, 0.14, 0.02]}
+  wwrist_L: {parent: body, pos: "[0.3 + 0.3*wing_L, 0.3 + 0.3*wing_L + 0.5*flap, -0.04]"}
+  wtip1_L: {parent: body, pos: "[0.36 + 0.62*wing_L, 0.3 + 0.35*wing_L + 0.8*flap, -0.2]"}
+  wtip2_L: {parent: body, pos: "[0.28 + 0.52*wing_L, 0.1 + 0.2*wing_L + 0.6*flap, -0.36]"}
+  wtip3_L: {parent: body, pos: "[0.2 + 0.34*wing_L, 0.0 + 0.1*wing_L + 0.4*flap, -0.42]"}
+  wmem_L: {parent: body, pos: [0.1, -0.04, -0.2]}
+parts:
+  body:
+    material: white
+    space: body
+    blend: 0.07
+    prims:
+      - ellipsoid: {c: [0, 0, 0], r: [0.2, 0.22, 0.3]}
+      - ellipsoid: {c: [0, 0.16, 0.1], r: [0.16, 0.14, 0.16]}
+  back:
+    material: blue
+    space: body
+    blend: 0.04
+    prims:
+      - ellipsoid: {c: [0, 0.06, -0.1], r: [0.2, 0.18, 0.26]}
+  head:
+    material: white
+    space: head
+    blend: 0.04
+    prims:
+      - sphere: {c: [0, 0, 0], r: 0.16}
+      - ellipsoid: {c: [0, 0.1, -0.06], r: [0.06, 0.1, 0.1]}
+  beak:
+    material: beak
+    space: head
+    prims:
+      - cone: {a: [0, -0.01, 0.12], b: [0, -0.03, 0.3], r: [0.07, 0.01]}
+  jaw:
+    material: beak
+    space: jawb
+    prims:
+      - cone: {a: [0, 0, 0], b: [0, -0.01, 0.16], r: [0.05, 0.01]}
+  eye_L:
+    material: eye
+    space: head
+    prims:
+      - sphere: {c: [0.11, 0.04, 0.09], r: 0.04}
+  legs_L:
+    material: beak
+    prims:
+      - cone: {a: {at: body, off: [0.1, -0.15, 0.0]}, b: "@foot_L", r: [0.04, 0.025]}
+      - cone: {a: "@foot_L", b: {at: foot_L, off: [0, -0.01, 0.14]}, r: [0.03, 0.01]}
+  tail:
+    material: blue
+    space: tailb
+    blend: 0.03
+    prims:
+      - chain: {pts: [[0, 0, 0], [0, -0.04, -0.2], [0, -0.1, -0.4]], r: [0.1, 0.09, 0.05]}
+  wingbones_L:
+    material: white
+    blend: 0.015
+    prims:
+      - cone: {a: "@wroot_L", b: "@wwrist_L", r: [0.05, 0.035]}
+      - cone: {a: "@wwrist_L", b: "@wtip1_L", r: [0.03, 0.008]}
+      - cone: {a: "@wwrist_L", b: "@wtip2_L", r: [0.03, 0.008]}
+      - cone: {a: "@wwrist_L", b: "@wtip3_L", r: [0.03, 0.008]}
+  wing_L:
+    material: blue
+    prims:
+      - membrane: {hub: "@wwrist_L", ring: ["@wroot_L", "@wtip1_L", "@wtip2_L", "@wtip3_L", "@wmem_L"], th: 0.014, scallop: [1, 2, 3], fill_root: true}
+  spark:
+    when: "spark > 0"
+    material: bolt
+    space: body
+    prims:
+      - chain: {pts: [[0.5, 0.5, 0.2], [0.42, 0.34, 0.2], [0.52, 0.28, 0.2], [0.4, 0.1, 0.2]], r: [0.025, 0.025, 0.025, 0.01]}
+      - chain: {pts: [[-0.5, 0.4, 0.0], [-0.42, 0.26, 0.0], [-0.52, 0.18, 0.0], [-0.4, 0.0, 0.0]], r: [0.025, 0.025, 0.025, 0.01]}
+animations:
+  idle:
+    frames: 6
+    ms: 130
+    channels:
+      bob: "0.04*sin(p)"
+      wing_L: "0.45 + 0.05*sin(p)"
+      flap: "0.45*sin(p)"
+      head_pitch: "0.05*sin(p - 0.6)"
+      spark: "pos(sin(p*2))"
+  walk:
+    frames: 8
+    ms: 100
+    channels:
+      bob: "0.05*sin(p)"
+      lean: 0.18
+      wing_L: "0.5"
+      flap: "0.6*sin(p)"
+      foot_L: "[0.08, -0.1, -0.06]"
+      spark: "pos(sin(p*2))"
+  attack:
+    loop: false
+    keys:
+      - ms: 110
+        set: {lean: -0.3, wing_L: 0.8, flap: 0.8, bob: 0.1, head_pitch: -0.3, spark: 1}
+      - ms: 80
+        set: {lean: 0.6, wing_L: 0.25, flap: -0.2, bob: 0.0, root: [0, 0, 0.2], head_pitch: 0.4, jaw: 0.4, spark: 1, foot_L: [0.08, -0.04, -0.1]}
+      - ms: 70
+        set: {lean: 0.9, wing_L: 0.2, flap: -0.3, bob: -0.12, root: [0, 0, 0.45], head_pitch: 0.5, jaw: 0.6, spark: 1}
+      - ms: 130
+        set: {lean: 0.3, wing_L: 0.5, flap: 0.3, bob: 0.04, root: [0, 0, 0.15], spark: 0.5}
+      - ms: 110
+        set: {wing_L: 0.45, flap: 0.1, root: [0, 0, 0], spark: 0}

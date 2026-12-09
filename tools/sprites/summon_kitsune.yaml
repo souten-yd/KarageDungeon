@@ -1,0 +1,138 @@
+spritekiln: 1
+name: summon_kitsune
+kind: character
+size: 64
+directions: [s, se, e, ne, n]
+shadow: null
+palette: gothic
+camera: {pitch: 38, scale: 0.040, center: [0.0, 0.5, -0.1]}
+# 影狐 キツネ: 紫の影の狐。細い体・尖った耳・ふさふさの大きな尾。忍び足・噛みつく
+brief: {summary: 紫の影の狐。大きな尾, must_keep: [紫の体, 尖った耳, ふさふさの尾, 光る目], simplify: []}
+ramps:
+  fur:   ["#10061c", "#2a1050", "#4a2088", "#7040c0", "#a070f0"]
+  light: ["#3a2060", "#6a40a8", "#a078e0", "#d0aaff", "#f0e0ff"]
+  eye:   ["#6a2000", "#ff8020", "#ffd060", "#fff0a0", "#ffffff"]
+materials:
+  fur: {ramp: fur}
+  light: {ramp: light}
+  eye: {ramp: eye, emissive: true, band: 3}
+channels:
+  root: [0, 0, 0]
+  bob: 0
+  lean: 0
+  twist: 0
+  head_pitch: 0
+  head_yaw: 0
+  jaw: 0
+  tail: 0
+  tail_lift: 0
+  ffoot_L: [0.11, 0, 0.2]
+  bfoot_L: [0.11, 0, -0.18]
+bones:
+  body: {parent: root, pos: "[0, 0.34 + bob, 0]", rot: "[lean, twist, 0]"}
+  neck: {parent: body, pos: [0, 0.1, 0.22]}
+  head: {parent: neck, pos: [0, 0.14, 0.1], rot: "[head_pitch, head_yaw, 0]"}
+  jawb: {parent: head, pos: [0, -0.05, 0.1], rot: "[jaw, 0, 0]"}
+  fhip_L: {parent: body, pos: [0.09, -0.06, 0.17]}
+  bhip_L: {parent: body, pos: [0.1, -0.06, -0.15]}
+  ffoot_L: {parent: root, pos: "ffoot_L"}
+  bfoot_L: {parent: root, pos: "bfoot_L"}
+  t0: {parent: body, pos: [0, 0.02, -0.22]}
+  t1: {parent: body, pos: "[0.1*sin(tail), 0.0 + tail_lift*0.3, -0.44]"}
+  t2: {parent: body, pos: "[0.16*sin(tail-0.8), 0.04 + tail_lift*0.6, -0.64]"}
+  t3: {parent: body, pos: "[0.2*sin(tail-1.6), 0.12 + tail_lift, -0.8]"}
+parts:
+  body:
+    material: fur
+    space: body
+    blend: 0.07
+    prims:
+      - ellipsoid: {c: [0, 0, 0], r: [0.16, 0.17, 0.3]}
+      - ellipsoid: {c: [0, 0.04, 0.2], r: [0.15, 0.16, 0.14]}
+      - cone: {a: [0, 0.12, 0.2], b: [0, 0.26, 0.28], r: [0.1, 0.09]}
+  head:
+    material: fur
+    space: head
+    blend: 0.04
+    prims:
+      - ellipsoid: {c: [0, 0, 0], r: [0.16, 0.13, 0.15]}
+      - cone: {a: [0, -0.02, 0.08], b: [0, -0.05, 0.3], r: [0.1, 0.025]}
+  cheeks:
+    material: light
+    space: head
+    prims:
+      - ellipsoid: {c: [0.13, -0.05, 0.0], r: [0.05, 0.06, 0.1]}
+      - ellipsoid: {c: [-0.13, -0.05, 0.0], r: [0.05, 0.06, 0.1]}
+  jaw:
+    material: fur
+    space: jawb
+    prims:
+      - ellipsoid: {c: [0, 0, 0.08], r: [0.06, 0.03, 0.1]}
+  ear_L:
+    material: fur
+    space: head
+    blend: 0.02
+    prims:
+      - cone: {a: [0.09, 0.1, -0.02], b: [0.14, 0.34, -0.1], r: [0.075, 0.008]}
+  eye_L:
+    material: eye
+    space: head
+    prims:
+      - ellipsoid: {c: [0.1, 0.04, 0.1], r: [0.035, 0.03, 0.04]}
+  foreleg_L:
+    material: fur
+    blend: 0.03
+    prims:
+      - cone: {a: "@fhip_L", b: "@ffoot_L", r: [0.07, 0.04]}
+      - ellipsoid: {c: {at: ffoot_L, off: [0, 0.015, 0.04]}, r: [0.05, 0.03, 0.07]}
+  hindleg_L:
+    material: fur
+    blend: 0.03
+    prims:
+      - ellipsoid: {c: {between: ["@bhip_L", "@bfoot_L"], t: 0.3}, r: [0.08, 0.1, 0.12]}
+      - cone: {a: "@bhip_L", b: "@bfoot_L", r: [0.07, 0.04]}
+      - ellipsoid: {c: {at: bfoot_L, off: [0, 0.015, 0.04]}, r: [0.05, 0.03, 0.07]}
+  tail:
+    material: fur
+    blend: 0.05
+    prims:
+      - ellipsoid: {c: {between: ["@t0", "@t1"], t: 0.5}, r: [0.12, 0.12, 0.14]}
+      - ellipsoid: {c: "@t1", r: [0.17, 0.17, 0.18]}
+      - ellipsoid: {c: "@t2", r: [0.2, 0.2, 0.2]}
+      - ellipsoid: {c: "@t3", r: [0.15, 0.2, 0.15]}
+  tailtip:
+    material: light
+    prims:
+      - ellipsoid: {c: {at: t3, off: [0, 0.12, -0.03]}, r: [0.07, 0.1, 0.07]}
+animations:
+  idle:
+    frames: 6
+    ms: 150
+    channels:
+      bob: "0.015*sin(p)"
+      head_pitch: "0.05*sin(p - 0.6)"
+      tail: "0.9*sin(p)"
+      tail_lift: "0.05*sin(p - 1.0)"
+  walk:
+    frames: 8
+    ms: 120
+    channels:
+      bob: "-0.05 - 0.02*cos(2*p)"
+      lean: 0.12
+      twist: "0.1*cos(p)"
+      head_pitch: -0.1
+      tail: "p + 0.5"
+      tail_lift: "0.04*cos(2*p)"
+      ffoot_L: "[0.11, 0.07*pos(-sin(p)), 0.2 + 0.15*cos(p)]"
+      bfoot_L: "[0.11, 0.07*pos(sin(p)), -0.18 - 0.15*cos(p)]"
+  attack:
+    loop: false
+    keys:
+      - ms: 120
+        set: {lean: -0.2, head_pitch: -0.3, jaw: 0.6, bob: -0.05, tail: 0.6, tail_lift: 0.2}
+      - ms: 70
+        set: {lean: 0.3, head_pitch: 0.3, jaw: 1.0, root: [0, 0, 0.2], bob: -0.03, tail: 1.2, tail_lift: 0.3}
+      - ms: 60
+        set: {lean: 0.35, head_pitch: 0.4, jaw: 0.1, root: [0, 0, 0.32], bob: -0.06, tail: 1.6, tail_lift: 0.3}
+      - ms: 140
+        set: {lean: 0.1, head_pitch: 0.0, jaw: 0.2, root: [0, 0, 0.1], tail: 1.2}

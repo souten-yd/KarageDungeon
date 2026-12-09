@@ -1,0 +1,155 @@
+spritekiln: 1
+name: summon_ken
+kind: character
+size: 64
+directions: [s, se, e, ne, n]
+shadow: null
+palette: gothic
+camera: {pitch: 38, scale: 0.032, center: [0.05, 0.62, 0]}
+# 戦鶏 ケン: 鎧の鶏武者。二本足・赤いとさか・黄のくちばし・金の羽・尾羽・鉄の肩当て
+brief: {summary: 鎧をまとった二本足の鶏の武者, must_keep: [赤いとさか, くちばし, 金の羽, 鉄の鎧, 尾羽, 二本足], simplify: [剣は持たせない]}
+ramps:
+  gold:   ["#3a1a06", "#8a4210", "#d07a1c", "#f0a830", "#ffd870"]
+  comb:   ["#3a0608", "#7a1018", "#c01c24", "#ee3a34", "#ff7a60"]
+  beak:   ["#4a2a06", "#a8660c", "#e0a01c", "#ffd040", "#fff090"]
+  iron:   ["#1a1c24", "#363a48", "#5a6070", "#8a90a0", "#c0c6d4"]
+  eye:    ["#100808", "#100808", "#ffffff", "#ffffff", "#ffffff"]
+materials:
+  feather: {ramp: gold}
+  comb: {ramp: comb}
+  beak: {ramp: beak}
+  iron: {ramp: iron, finish: metal}
+  eye: {ramp: eye, bands: [0, 2]}
+channels:
+  root: [0, 0, 0]
+  bob: 0
+  lean: 0
+  twist: 0
+  head_pitch: 0
+  head_yaw: 0
+  jaw: 0
+  tail_lift: 0
+  wing_L: 0
+  foot_L: [0.14, 0, 0.0]
+bones:
+  body: {parent: root, pos: "[0, 0.5 + bob, 0]", rot: "[lean, twist, 0]"}
+  head: {parent: body, pos: [0, 0.40, 0.12], inherit_rot: false, rot: "[lean*0.4 + head_pitch, twist + head_yaw, 0]"}
+  jawb: {parent: head, pos: [0, -0.03, 0.15], rot: "[jaw, 0, 0]"}
+  tailb: {parent: body, pos: [0, 0.18, -0.3], rot: "[tail_lift, 0, 0]"}
+  hip_L: {parent: body, pos: [0.12, -0.1, 0.0]}
+  foot_L: {parent: root, pos: "foot_L"}
+  shoulder_L: {parent: body, pos: [0.30, 0.2, 0.0]}
+  wing_L: {parent: body, pos: "[0.44 + 0.2*clamp(wing_L,0,1), 0.1 + 0.25*wing_L, -0.12 - 0.1*wing_L]"}
+parts:
+  body:
+    material: feather
+    space: body
+    blend: 0.07
+    prims:
+      - ellipsoid: {c: [0, 0.0, 0], r: [0.27, 0.27, 0.30]}
+      - ellipsoid: {c: [0, 0.27, 0.10], r: [0.17, 0.2, 0.17]}
+  armor:
+    material: iron
+    space: body
+    blend: 0.03
+    prims:
+      - ellipsoid: {c: [0, 0.07, 0.10], r: [0.29, 0.22, 0.24]}
+      - ellipsoid: {c: [0, 0.32, 0.06], r: [0.2, 0.06, 0.18]}
+      - sphere: {c: [0.28, 0.22, 0.02], r: 0.10}
+      - sphere: {c: [-0.28, 0.22, 0.02], r: 0.10}
+  head:
+    material: feather
+    space: head
+    blend: 0.05
+    prims:
+      - sphere: {c: [0, 0.0, 0], r: 0.2}
+  comb:
+    material: comb
+    space: head
+    blend: 0.04
+    prims:
+      - ellipsoid: {c: [0, 0.22, 0.04], r: [0.04, 0.1, 0.10]}
+      - ellipsoid: {c: [0, 0.2, -0.08], r: [0.04, 0.07, 0.07]}
+      - ellipsoid: {c: [0, 0.18, 0.15], r: [0.04, 0.06, 0.05]}
+      - ellipsoid: {c: [0, -0.18, 0.17], r: [0.04, 0.07, 0.04]}
+  beak:
+    material: beak
+    space: head
+    prims:
+      - cone: {a: [0, 0.0, 0.14], b: [0, -0.02, 0.38], r: [0.09, 0.012]}
+  jaw:
+    material: beak
+    space: jawb
+    prims:
+      - cone: {a: [0, 0, 0.0], b: [0, -0.01, 0.2], r: [0.065, 0.01]}
+  eye_L:
+    material: eye
+    space: head
+    prims:
+      - sphere: {c: [0.13, 0.06, 0.12], r: 0.045}
+  thigh_L:
+    material: feather
+    blend: 0.03
+    prims:
+      - cone: {a: "@hip_L", b: {between: ["@hip_L", "@foot_L"], t: 0.45}, r: [0.12, 0.08]}
+  leg_L:
+    material: beak
+    blend: 0.02
+    prims:
+      - cone: {a: {between: ["@hip_L", "@foot_L"], t: 0.4}, b: "@foot_L", r: [0.045, 0.04]}
+  toes_L:
+    material: beak
+    prims:
+      - cone: {a: "@foot_L", b: {at: foot_L, off: [0.02, 0, 0.17]}, r: [0.04, 0.012]}
+      - cone: {a: "@foot_L", b: {at: foot_L, off: [-0.06, 0, 0.13]}, r: [0.035, 0.012]}
+      - cone: {a: "@foot_L", b: {at: foot_L, off: [0.1, 0, 0.12]}, r: [0.035, 0.012]}
+  wing_L:
+    material: feather
+    blend: 0.04
+    prims:
+      - cone: {a: "@shoulder_L", b: "@wing_L", r: [0.12, 0.06]}
+      - ellipsoid: {c: "@wing_L", r: [0.07, 0.15, 0.1]}
+  wingiron_L:
+    material: iron
+    prims:
+      - sphere: {c: "@shoulder_L", r: 0.12}
+  tail:
+    material: feather
+    space: tailb
+    blend: 0.03
+    prims:
+      - chain: {pts: [[0, 0, 0], [0, 0.15, -0.14], [0, 0.34, -0.2]], r: [0.07, 0.06, 0.02]}
+      - chain: {pts: [[0, 0, 0], [0.1, 0.12, -0.12], [0.18, 0.28, -0.16]], r: [0.06, 0.05, 0.015]}
+      - chain: {pts: [[0, 0, 0], [-0.1, 0.12, -0.12], [-0.18, 0.28, -0.16]], r: [0.06, 0.05, 0.015]}
+animations:
+  idle:
+    frames: 6
+    ms: 150
+    channels:
+      bob: "0.02*sin(p)"
+      head_pitch: "0.08*sin(p - 0.6)"
+      tail_lift: "0.08*sin(p - 0.8)"
+      wing_L: "0.05 + 0.05*sin(p)"
+      foot_L: "[0.14, 0, 0.0]"
+  walk:
+    frames: 8
+    ms: 110
+    channels:
+      bob: "-0.03*cos(2*p)"
+      lean: 0.12
+      twist: "0.1*cos(p)"
+      head_pitch: "-0.1*pos(cos(2*p))"
+      tail_lift: "0.08*cos(2*p)"
+      wing_L: "0.1 + 0.2*sin(p)"
+      foot_L: "[0.14, 0.12*pos(-sin(p)), 0.22*cos(p)]"
+  attack:
+    loop: false
+    keys:
+      - ms: 90
+        set: {lean: -0.2, head_pitch: -0.4, wing_L: 0.6, tail_lift: 0.3, bob: 0.02}
+      - ms: 70
+        set: {lean: 0.35, head_pitch: 0.7, jaw: 0.5, wing_L: 0.2, root: [0, 0, 0.12], bob: -0.06}
+      - ms: 60
+        set: {lean: 0.55, head_pitch: 0.95, jaw: 0.1, wing_L: 0.1, root: [0, 0, 0.2], bob: -0.1, foot_L: [0.14, 0, 0.1]}
+      - ms: 130
+        set: {lean: 0.15, head_pitch: 0.1, wing_L: 0.1, root: [0, 0, 0.05], bob: 0}
