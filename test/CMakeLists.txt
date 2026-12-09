@@ -1,0 +1,11 @@
+cmake_minimum_required(VERSION 3.16)
+project(karaage_core_test CXX)
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+# 浮動小数は元の JS（IEEE754 倍精度）と同じ結果にする。FMA への融合を許さない。
+add_compile_options(-Wall -Wextra -O1 -ffp-contract=off -fno-exceptions -fno-rtti)
+set(CORE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../core)
+file(GLOB CORE_SRC ${CORE_DIR}/*.cpp)
+add_library(kdcore STATIC ${CORE_SRC})
+target_include_directories(kdcore PUBLIC ${CORE_DIR})
+enable_testing()
