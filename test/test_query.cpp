@@ -95,6 +95,26 @@ static void testSkillTiles() {
     int ex = px, ey = py; if (!aim.tiles.empty()) { ex = aim.tiles.back().x; ey = aim.tiles.back().y; }
     CHECK_MSG(p.tx == ex && p.ty == ey, "dash dir " + std::to_string(dir) + " from " + std::to_string(px) + "," + std::to_string(py) + " now " + std::to_string(p.tx) + "," + std::to_string(p.ty) + " want " + std::to_string(ex) + "," + std::to_string(ey) + " n=" + std::to_string(aim.tiles.size()));
   }
+  // 突進（fixOriginalBugs）: 一直線の廊下で 1・2・3 マス先を順に調べる。元の挙動は 1・3・6 マス先
+  for (int fix = 0; fix <= 1; fix++) for (int block = 0; block < 3; block++) {
+    Game g; prep(g, 0, 5, 1); g.fixOriginalBugs = fix != 0; Player& p = g.dun.player;
+    g.map.clearGrid();
+    for (int x = 3; x <= 30; x++) g.map.grid[10][x] = T_FLOOR;
+    p.tx = 10; p.ty = 10; p.dirIdx = 0; g.dun.enemies.clear();
+    if (block == 1) g.map.grid[10][12] = T_WALL;                       // 2 マス先が壁
+    if (block == 2) g.dun.enemies.push_back(makeEnemy(g, 12, 10));      // 2 マス先に敵
+    Aim aim = skillTiles(g, 1, 0);
+    int want = fix ? (block ? 11 : 13) : 16;   // 元の挙動は壁・敵を飛び越して 16
+    CHECK_MSG(!aim.tiles.empty() && aim.tiles.back().x == want, "dash corridor tiles fix=" + std::to_string(fix) + " block=" + std::to_string(block));
+    g.step(Action::skill(1));
+    CHECK_MSG(p.tx == want && p.ty == 10, "dash corridor move fix=" + std::to_string(fix) + " block=" + std::to_string(block) + " x=" + std::to_string(p.tx));
+  }
+  for (int dir = 0; dir < 8; dir++) {
+    Game g; prep(g, 0, 5, 1); g.fixOriginalBugs = false; Player& p = g.dun.player; int px = p.tx, py = p.ty;
+    Aim aim = skillTiles(g, 1, dir);
+    p.dirIdx = dir; g.step(Action::skill(1));
+    CHECK(p.tx == (aim.tiles.empty() ? px : aim.tiles.back().x) && p.ty == (aim.tiles.empty() ? py : aim.tiles.back().y));
+  }
   std::printf("skillTiles trials: %d\n", trials);
 }
 
