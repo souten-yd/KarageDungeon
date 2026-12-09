@@ -1,0 +1,416 @@
+{
+ "grandma": {
+  "voice": "Karaage-irodori-grandma",
+  "chosen": "cand-1.wav",
+  "reason": "誤り率 0.031・7.64 秒・F0 359.6 Hz・違反なし（候補 3 本中の機械の最良）",
+  "f0_median_hz": 359.6,
+  "candidates": [
+   {
+    "file": "cand-1.wav",
+    "cer": 0.031,
+    "f0": 359.6
+   },
+   {
+    "file": "cand-2.wav",
+    "cer": 0.031,
+    "f0": 343.4
+   },
+   {
+    "file": "cand-3.wav",
+    "cer": 0.031,
+    "f0": 357.5
+   }
+  ]
+ },
+ "shopkeeper": {
+  "voice": "Karaage-irodori-shopkeeper",
+  "chosen": "cand-1.wav",
+  "reason": "誤り率 0.0・5.48 秒・F0 132.8 Hz・違反なし（候補 3 本中の機械の最良）",
+  "f0_median_hz": 132.8,
+  "candidates": [
+   {
+    "file": "cand-1.wav",
+    "cer": 0.0,
+    "f0": 132.8
+   },
+   {
+    "file": "cand-2.wav",
+    "cer": 0.0,
+    "f0": 155.6
+   },
+   {
+    "file": "cand-3.wav",
+    "cer": 0.0,
+    "f0": 189.4
+   }
+  ]
+ },
+ "maou": {
+  "voice": "Karaage-irodori-maou",
+  "chosen": "cand-3.wav",
+  "reason": "役に合う声の高さで cand-3 を選んだ（機械の最良からの選び直し・誤り率 0.0・F0 124.6 Hz。耳の確認は listen.html）。機械の最良: 誤り率 0.0・9.56 秒・F0 149.5 Hz・違反なし（候補 3 本中の機械の最良）",
+  "f0_median_hz": 124.6,
+  "candidates": [
+   {
+    "file": "cand-1.wav",
+    "cer": 0.0,
+    "f0": 149.5
+   },
+   {
+    "file": "cand-2.wav",
+    "cer": 0.0,
+    "f0": 164.4
+   },
+   {
+    "file": "cand-3.wav",
+    "cer": 0.0,
+    "f0": 124.6
+   }
+  ]
+ },
+ "hero": {
+  "voice": "Karaage-irodori-hero",
+  "chosen": "cand-3.wav",
+  "reason": "役に合う声の高さで cand-3 を選んだ（機械の最良からの選び直し・誤り率 0.0・F0 261.7 Hz。耳の確認は listen.html）。機械の最良: 誤り率 0.0・6.88 秒・F0 208.9 Hz・違反なし（候補 3 本中の機械の最良）",
+  "f0_median_hz": 261.7,
+  "candidates": [
+   {
+    "file": "cand-1.wav",
+    "cer": 0.0,
+    "f0": 208.9
+   },
+   {
+    "file": "cand-2.wav",
+    "cer": 0.0,
+    "f0": 182.9
+   },
+   {
+    "file": "cand-3.wav",
+    "cer": 0.0,
+    "f0": 261.7
+   }
+  ]
+ },
+ "paladin": {
+  "voice": "Karaage-irodori-paladin",
+  "chosen": "cand-1.wav",
+  "reason": "誤り率 0.065・6.36 秒・F0 127.9 Hz・違反なし（候補 3 本中の機械の最良）",
+  "f0_median_hz": 127.9,
+  "candidates": [
+   {
+    "file": "cand-1.wav",
+    "cer": 0.065,
+    "f0": 127.9
+   },
+   {
+    "file": "cand-2.wav",
+    "cer": 0.065,
+    "f0": 157.4
+   },
+   {
+    "file": "cand-3.wav",
+    "cer": 0.065,
+    "f0": 80.1
+   }
+  ]
+ },
+ "mage": {
+  "voice": "Karaage-irodori-mage",
+  "chosen": "cand-1.wav",
+  "reason": "誤り率 0.0・5.68 秒・F0 176.7 Hz・違反なし（候補 3 本中の機械の最良）",
+  "f0_median_hz": 176.7,
+  "candidates": [
+   {
+    "file": "cand-1.wav",
+    "cer": 0.0,
+    "f0": 176.7
+   },
+   {
+    "file": "cand-2.wav",
+    "cer": 0.0,
+    "f0": 144.4
+   },
+   {
+    "file": "cand-3.wav",
+    "cer": 0.0,
+    "f0": 160.6
+   }
+  ]
+ },
+ "summoner": {
+  "voice": "Karaage-irodori-summoner",
+  "chosen": "cand-1.wav",
+  "reason": "誤り率 0.0・6.92 秒・F0 392.1 Hz・違反なし（候補 3 本中の機械の最良）",
+  "f0_median_hz": 392.1,
+  "candidates": [
+   {
+    "file": "cand-1.wav",
+    "cer": 0.0,
+    "f0": 392.1
+   },
+   {
+    "file": "cand-2.wav",
+    "cer": 0.0,
+    "f0": 413.1
+   },
+   {
+    "file": "cand-3.wav",
+    "cer": 0.0,
+    "f0": 427.6
+   }
+  ]
+ },
+ "unjob": {
+  "voice": "Karaage-irodori-unjob",
+  "chosen": "cand-1.wav",
+  "reason": "誤り率 0.032・6.36 秒・F0 214.4 Hz・違反なし（候補 3 本中の機械の最良）",
+  "f0_median_hz": 214.4,
+  "candidates": [
+   {
+    "file": "cand-1.wav",
+    "cer": 0.032,
+    "f0": 214.4
+   },
+   {
+    "file": "cand-2.wav",
+    "cer": 0.0,
+    "f0": 233.2
+   },
+   {
+    "file": "cand-3.wav",
+    "cer": 0.032,
+    "f0": 238.6
+   }
+  ]
+ },
+ "mb_gonta": {
+  "voice": "Karaage-irodori-mb_gonta",
+  "chosen": "cand-2.wav",
+  "reason": "誤り率 0.061・5.68 秒・F0 218.8 Hz・違反なし（候補 3 本中の機械の最良）",
+  "f0_median_hz": 218.8,
+  "candidates": [
+   {
+    "file": "cand-1.wav",
+    "cer": 0.061,
+    "f0": 292.1
+   },
+   {
+    "file": "cand-2.wav",
+    "cer": 0.061,
+    "f0": 218.8
+   },
+   {
+    "file": "cand-3.wav",
+    "cer": 0.061,
+    "f0": 303.3
+   }
+  ]
+ },
+ "mb_mia": {
+  "voice": "Karaage-irodori-mb_mia",
+  "chosen": "cand-2.wav",
+  "reason": "誤り率 0.026・9.0 秒・F0 307.7 Hz・違反なし（候補 3 本中の機械の最良）",
+  "f0_median_hz": 307.7,
+  "candidates": [
+   {
+    "file": "cand-1.wav",
+    "cer": 0.053,
+    "f0": 263.2
+   },
+   {
+    "file": "cand-2.wav",
+    "cer": 0.026,
+    "f0": 307.7
+   },
+   {
+    "file": "cand-3.wav",
+    "cer": 0.026,
+    "f0": 281.3
+   }
+  ]
+ },
+ "mb_kuro": {
+  "voice": "Karaage-irodori-mb_kuro",
+  "chosen": "cand-3.wav",
+  "reason": "誤り率 0.0・4.96 秒・F0 207.7 Hz・違反なし（候補 3 本中の機械の最良）",
+  "f0_median_hz": 207.7,
+  "candidates": [
+   {
+    "file": "cand-1.wav",
+    "cer": 0.185,
+    "f0": 216.3
+   },
+   {
+    "file": "cand-2.wav",
+    "cer": 0.185,
+    "f0": 197.2
+   },
+   {
+    "file": "cand-3.wav",
+    "cer": 0.0,
+    "f0": 207.7
+   }
+  ]
+ },
+ "mb_ignis": {
+  "voice": "Karaage-irodori-mb_ignis",
+  "chosen": "cand-1.wav",
+  "reason": "誤り率 0.0・5.12 秒・F0 192.1 Hz・違反なし（候補 3 本中の機械の最良）",
+  "f0_median_hz": 192.1,
+  "candidates": [
+   {
+    "file": "cand-1.wav",
+    "cer": 0.0,
+    "f0": 192.1
+   },
+   {
+    "file": "cand-2.wav",
+    "cer": 0.0,
+    "f0": 234.5
+   },
+   {
+    "file": "cand-3.wav",
+    "cer": 0.0,
+    "f0": 246.3
+   }
+  ]
+ },
+ "mb_mirei": {
+  "voice": "Karaage-irodori-mb_mirei",
+  "chosen": "cand-1.wav",
+  "reason": "誤り率 0.071・7.2 秒・F0 401.3 Hz・違反なし（候補 3 本中の機械の最良）",
+  "f0_median_hz": 401.3,
+  "candidates": [
+   {
+    "file": "cand-1.wav",
+    "cer": 0.071,
+    "f0": 401.3
+   },
+   {
+    "file": "cand-2.wav",
+    "cer": 0.071,
+    "f0": 339.4
+   },
+   {
+    "file": "cand-3.wav",
+    "cer": 0.071,
+    "f0": 374.4
+   }
+  ]
+ },
+ "mb_glaycia": {
+  "voice": "Karaage-irodori-mb_glaycia",
+  "chosen": "cand-1.wav",
+  "reason": "誤り率 0.0・5.72 秒・F0 335.5 Hz・違反なし（候補 3 本中の機械の最良）",
+  "f0_median_hz": 335.5,
+  "candidates": [
+   {
+    "file": "cand-1.wav",
+    "cer": 0.0,
+    "f0": 335.5
+   },
+   {
+    "file": "cand-2.wav",
+    "cer": 0.0,
+    "f0": 339.4
+   },
+   {
+    "file": "cand-3.wav",
+    "cer": 0.067,
+    "f0": 406.0
+   }
+  ]
+ },
+ "mb_seraphel": {
+  "voice": "Karaage-irodori-mb_seraphel",
+  "chosen": "cand-1.wav",
+  "reason": "誤り率 0.0・8.92 秒・F0 201.8 Hz・違反なし（候補 3 本中の機械の最良）",
+  "f0_median_hz": 201.8,
+  "candidates": [
+   {
+    "file": "cand-1.wav",
+    "cer": 0.0,
+    "f0": 201.8
+   },
+   {
+    "file": "cand-2.wav",
+    "cer": 0.0,
+    "f0": 211.4
+   },
+   {
+    "file": "cand-3.wav",
+    "cer": 0.0,
+    "f0": 211.4
+   }
+  ]
+ },
+ "mb_belial": {
+  "voice": "Karaage-irodori-mb_belial",
+  "chosen": "cand-1.wav",
+  "reason": "誤り率 0.0・9.4 秒・F0 99.7 Hz・違反なし（候補 3 本中の機械の最良）",
+  "f0_median_hz": 99.7,
+  "candidates": [
+   {
+    "file": "cand-1.wav",
+    "cer": 0.0,
+    "f0": 99.7
+   },
+   {
+    "file": "cand-2.wav",
+    "cer": 0.0,
+    "f0": 92.0
+   },
+   {
+    "file": "cand-3.wav",
+    "cer": 0.0,
+    "f0": 124.2
+   }
+  ]
+ },
+ "mbv_m": {
+  "voice": "Karaage-irodori-mbv_m",
+  "chosen": "cand-1.wav",
+  "reason": "誤り率 0.0・5.28 秒・F0 131.2 Hz・違反なし（候補 3 本中の機械の最良）",
+  "f0_median_hz": 131.2,
+  "candidates": [
+   {
+    "file": "cand-1.wav",
+    "cer": 0.0,
+    "f0": 131.2
+   },
+   {
+    "file": "cand-2.wav",
+    "cer": 0.0,
+    "f0": 117.9
+   },
+   {
+    "file": "cand-3.wav",
+    "cer": 0.0,
+    "f0": 453.1
+   }
+  ]
+ },
+ "mbv_f": {
+  "voice": "Karaage-irodori-mbv_f",
+  "chosen": "cand-1.wav",
+  "reason": "誤り率 0.0・4.88 秒・F0 233.2 Hz・違反なし（候補 3 本中の機械の最良）",
+  "f0_median_hz": 233.2,
+  "candidates": [
+   {
+    "file": "cand-1.wav",
+    "cer": 0.0,
+    "f0": 233.2
+   },
+   {
+    "file": "cand-2.wav",
+    "cer": 0.0,
+    "f0": 266.3
+   },
+   {
+    "file": "cand-3.wav",
+    "cer": 0.0,
+    "f0": 342.4
+   }
+  ]
+ }
+}

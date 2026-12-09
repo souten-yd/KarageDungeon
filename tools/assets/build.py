@@ -142,7 +142,10 @@ def one_bgm(name, src, dst, loop_sec, exe):
 
 def build_audio(force, jobs):
     src_dir = os.path.join(WEB, "audio")
-    if not os.path.isdir(src_dir) or not os.listdir(src_dir):
+    # 声（Irodori で作り直した物。tools/voice/）は web/audio の外の置き場から: KD_VOICE_DIR の voice_*.wav|ogg|flac（docs/ASSETS.md）
+    voice_dir = os.environ.get("KD_VOICE_DIR", "")
+    has_web = os.path.isdir(src_dir) and bool(os.listdir(src_dir))
+    if not has_web and not voice_dir:
         print("音: web/audio が無いので飛ばす")
         return
     loops = load_json("loops.json")["loops"]
@@ -153,11 +156,13 @@ def build_audio(force, jobs):
         if f.endswith(".wav"):
             os.remove(os.path.join(DATA, "sfx", f))
     work = []
-    for f in sorted(os.listdir(src_dir)):
-        if not f.endswith(".ogg"):
-            continue
-        stem = f[:-4]
-        src = os.path.join(src_dir, f)
+    srcs = [(f, os.path.join(src_dir, f)) for f in sorted(os.listdir(src_dir)) if f.endswith(".ogg")] if has_web else []
+    if voice_dir and os.path.isdir(voice_dir):
+        mine = [(f, os.path.join(voice_dir, f)) for f in sorted(os.listdir(voice_dir)) if f.startswith("voice_") and f.endswith((".wav", ".ogg", ".flac"))]
+        have = {os.path.splitext(f)[0] for f, _ in mine}
+        srcs = [e for e in srcs if os.path.splitext(e[0])[0] not in have] + mine   # 同じ名の声は作り直した方（元の版の voice_grandma_die を置き換える）
+    for f, src in srcs:
+        stem = os.path.splitext(f)[0]
         if stem.startswith("bgm_"):
             n = stem[4:]
             dst = os.path.join(DATA, "bgm", n + ".kda")
