@@ -9,7 +9,8 @@
 | パス | 中身 |
 |---|---|
 | `manifest.txt` | 全素材（パスは `kd/` を除いた論理パス）の一覧。1 行 `<size> <crc32 8 桁 hex> <パス>`（`manifest.txt` 自身は含まない）。照合はアプリ（`Assets`）が行う |
-| `img/<機種>/<名前>.kds` | 絵。機種は `cores3` / `stopwatch`（大きさが違う）。名前は `web/assets/<名前>.png` と同じ |
+| `img/<機種>/<名前>.kds` | 絵。機種は `cores3` / `stopwatch`（大きさが違う）。名前は `tools/assets/sizes.json` の `images` の名前（`portrait_hero`・`stairs_up` のように元の絵から派生した名前もある） |
+| `img/<機種>/bg_*.jpg` | 背景（baseline JPEG・品質 72。M5GFX の `drawJpg` で描く。`Assets::loadBackground`） |
 | `sfx/<名前>.kda` | 効果音（ADPCM。最後のブロックは 0 で埋め、見出しの総サンプル数が本当の長さ）。`web/audio/sfx_<名前>.ogg` から。声は `sfx/voice_<名前>.kda`。本体では起動時に PSRAM の PCM へ復号 |
 | `bgm/<名前>.kda` | BGM。`web/audio/bgm_<名前>.ogg` から（`bgm/dun_03_b.kda`・`bgm/mb_01.kda`・`bgm/boss.kda` …） |
 
@@ -19,13 +20,15 @@
 | 位置 | 型 | 中身 |
 |---|---|---|
 | 0 | char[4] | `KDS1` |
-| 4 | u16 | 幅 |
-| 6 | u16 | 高さ |
-| 8 | u16 | コマ数（今は全部 1。2 以上は縦に並べる） |
+| 4 | u16 | 幅（全コマ共通） |
+| 6 | u16 | 高さ（全コマ共通） |
+| 8 | u16 | コマ数（止まり＋歩きの絵は 2。1 つ目が止まり、2 つ目が歩き。縦に並べる） |
 | 10 | u16 | 0 |
 | 12〜 | u16 × 幅×高さ×コマ | RGB565（`uint16_t` のまま M5GFX の `pushImage` へ渡せる）。透明は `0xF81F` の 1 色 |
 
-縮小は α で重みを付けた色（premultiplied）で行い、α < 128 を透明にする。不透明で偶然 `0xF81F` になる画素は `0xF81E` へずらす。
+- **足もとはコマの下端の中央**（見出しに足さない）。画面側はそこをマスの下端の中央に合わせて描く。コマの大きさが違う絵（歩きのほうが幅広など）は、変換が下端の中央をそろえた最大の枠へ置いて作る。
+- 左向きは描くときに反転する（絵は持たない）。
+- 変換（`fit.py`）: 中身の外接の四角の長い辺を `sizes.json` の px に合わせる・歩きは同じ倍率・色に不透明度を掛けてから縮める（ふちが黒くにじまない）・α<128 を透明にする。不透明なのに偶然 `0xF81F` になる画素は `0xF81E` へずらす。
 
 ### KDA1（BGM・効果音）
 16kHz モノラル IMA-ADPCM。ブロック単位で途中から読める。32 バイトの見出し + 256 バイトのブロック × `blockCount`。
@@ -56,11 +59,11 @@
 python3 tools/assets/build.py                # 全部作る（out/data・out/data-index.txt・out/<機種>/builtin_assets.h）
 python3 tools/assets/build.py --only images  # images | audio | meta
 python3 tools/assets/build.py --force        # 作り済みも作り直す
-python3 tools/assets/build.py --preview      # 縮小の方法の比べ（out/preview/*.png。左から 元・area・nearest・bilinear・lanczos）
+python3 tools/assets/fit.py                  # 機種ごとの絵の大きさの見積り
 tools/assets/test/run.sh                     # host 試験（ADPCM の C++ と Python の bit 一致・見出しの読み取り・CRC32）
 ```
 
-- 絵の大きさは `tools/assets/sizes.json`（名前 → 機種ごとの px・縮小の方法・本体へ埋め込むか）。画面の設計が決まったらこの表を書き換えて `build.py --only images` を流し直す。いまの値は仮。
+- 絵の大きさは `tools/assets/sizes.json`（画面の設計者 Fable の表。docs/UI_DESIGN.md 9・10 章）。処理は `tools/assets/fit.py`（見本 `tools/mock` と同じ関数。`build.py` はそれを呼ぶだけ）。表を書き換えて `build.py --only images` を流せば作り直す。`python3 tools/assets/fit.py` は機種ごとの見積りの表を出す。class に `"builtin": false` を書くと本体へ埋めない（既定は埋める）。
 - BGM のループの頭は `tools/assets/loops.json`（秒）。
 - 作り済みは更新時刻と設定の印（`.stamp`）で飛ばす。`.stamp` は配布の木から外れる（manifest・目録に載らない）。
 - `out/` は git に入れない。`builtin_assets.h`（絵＋効果音の C の配列。約 7MB の文字）も生成物で、`pio run` の前処理（`tools/assets/pio_pre.py`）が無ければ作る。素材・`sizes.json` を変えたら `build.py` を手で流してから `pio run`。
@@ -69,7 +72,7 @@ tools/assets/test/run.sh                     # host 試験（ADPCM の C++ と P
 
 | 道 | 中身 |
 |---|---|
-| 本体 | 絵（`bg_*` 以外すべて）・効果音（ADPCM。声は除く）・`manifest.txt`。大きさは `build.py` が表示する（CoreS3 0.83MB・StopWatch 1.06MB） |
+| 本体 | 絵（背景の JPEG も）・効果音（ADPCM。声は除く）・`manifest.txt`。大きさは `build.py` が表示する（CoreS3 0.93MB・StopWatch 1.36MB） |
 | SD（CoreS3） | 全部（`out/data/` を `/apps/karaage/data/` へそのまま） |
 | ストリーミング | 全部（ControlDeck の素材の置き場へ `out/data/` の木を zip で入れる） |
 
@@ -80,7 +83,7 @@ tools/assets/test/run.sh                     # host 試験（ADPCM の C++ と P
 | ファイル | 役目 |
 |---|---|
 | `Board.h` | 機種の違い（画面の大きさ・キーの有無・論理画面 320×240 の置き位置 `kOriginX/Y`）。IMU の向きは setup() の `M5.Imu.setAxisOrder(...)`（StopWatch だけ。app-guide 2.1）。自分で式を持たない |
-| `Assets.h` | `begin()`・`loadImage("hero")`（PSRAM に置いて `Image{w,h,frames,pixels}` を返す。既定で pin）・`get(path, size, pin)`（LRU・予算 3MB）・`readAll`・`readRange`・`rec`（manifest）。照合に落ちたら本体の素材へ落ちる。統計 `crcErrors` `builtinFallbacks` `misses` |
+| `Assets.h` | `begin()`・`loadImage("hero")`（PSRAM に置いて `Image{w,h,frames,pixels}` を返す。既定で pin。`frame(i)` でコマ）・`loadBackground("bg_title", size)`（JPEG のバイト列）・`get(path, size, pin)`（LRU・予算 3MB）・`readAll`・`readRange`・`rec`（manifest）。照合に落ちたら本体の素材へ落ちる。統計 `crcErrors` `builtinFallbacks` `misses` |
 | `Audio.h` | `begin(assets, 設定)`・`preloadSfx()`（ADPCM を PCM へ復号して PSRAM へ）・`playSfx("hit", important)`・`playBgm("dun_03_b")`・`stopBgm()`・`update()`（loop 毎）・`end()`（戻る前）・`setSettings`（BGM/効果音 0..10・消音）。BGM は先読み 8 秒。SD・本体はメインで補充、ストリーミングは別のタスク |
 | `Input.h` | 生の出来事の列（`TouchDown/Move/Up`・`KeyDown/Up/Short/Long`・`PowerClick`）。`poll()` を `M5.update()` の後に。タッチは `launcher::touchFix` 済みで画面の座標（論理画面へは `kOriginX/Y` を引く）。CoreS3 はキーを拾わない |
 | `Save.h` | NVS `karaage`。`load/store`（中身 2040 バイトまで・CRC・1 つ前の控え）・`loadSettings/storeSettings` |
