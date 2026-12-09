@@ -1,0 +1,264 @@
+[
+ {
+  "key": "voice_grandma_die",
+  "speaker": "grandma",
+  "text": "死んでしまうとは情け無い。伝説のからあげへの道は遠いのぉ。",
+  "where": "死亡の「倒れた…」画面（playGrandmaDie）。元の版の声と同じ文（笑い行は廃止のまま）"
+ },
+ {
+  "key": "voice_shop",
+  "speaker": "shopkeeper",
+  "text": "おかえり。無事で何よりだ。さあ、ゆっくり休んでいきな。",
+  "where": "宿屋で泊まった後・死亡後に町へ戻る時（playVoice voice_shop）",
+  "new": true
+ },
+ {
+  "key": "voice_clear",
+  "speaker": "grandma",
+  "text": "よくぞ取り戻した。伝説のからあげは、おまえさんのものじゃ。",
+  "where": "クリア画面（doClear）。画面の文「伝説の唐揚げ、奪還!」に合わせた",
+  "new": true
+ },
+ {
+  "key": "voice_boss_in",
+  "speaker": "maou",
+  "text": "フハハハハ！ よく来たな、勇者よ。伝説の唐揚げは渡さぬ！",
+  "where": "100F に入った時",
+  "new": true
+ },
+ {
+  "key": "voice_boss_die",
+  "speaker": "maou",
+  "text": "ぐおお……唐揚げは……永遠に……不滅だ……",
+  "where": "唐揚げ魔王の撃破時",
+  "new": true
+ },
+ {
+  "key": "voice_hero_ult",
+  "speaker": "hero",
+  "text": "双月、天に翔れ!",
+  "where": "必殺技「天翔り双月斬」の発動（元の版 T40 の台詞）"
+ },
+ {
+  "key": "voice_paladin_ult",
+  "speaker": "paladin",
+  "text": "裁け、光よ!",
+  "where": "必殺技「神聖裁き・光の審判」の発動（元の版 T40 の台詞）"
+ },
+ {
+  "key": "voice_mage_ult",
+  "speaker": "mage",
+  "text": "星霜、滅尽!",
+  "where": "必殺技「星霜滅尽」の発動（元の版 T40 の台詞）"
+ },
+ {
+  "key": "voice_summoner_ult",
+  "speaker": "summoner",
+  "text": "百獣、総出せ!",
+  "where": "必殺技「百獣総出・獣神降臨」の発動（元の版 T40 の台詞）"
+ },
+ {
+  "key": "voice_unjob_ult",
+  "speaker": "unjob",
+  "text": "万象、崩れろ!",
+  "where": "必殺技「無双・万象崩し」の発動（元の版 T40 の台詞）"
+ },
+ {
+  "key": "voice_mbv_open_mb_gonta",
+  "speaker": "mb_gonta",
+  "text": "フハハ! 階段は俺の縄張りだ! 通行料を払って行け!!",
+  "where": "mb_gonta に隣接して Z で話す時（mbTalk。MBOSSES.open）",
+  "tts": "フハハハ！ 階段は俺の縄張りだ！ 通行料を払って行け！！"
+ },
+ {
+  "key": "voice_mbv_open_mb_mia",
+  "speaker": "mb_mia",
+  "text": "誰が…永遠の眠りを乱すの…骨笛が…貴方を導いてあげる…",
+  "where": "mb_mia に隣接して Z で話す時（mbTalk。MBOSSES.open）"
+ },
+ {
+  "key": "voice_mbv_open_mb_kuro",
+  "speaker": "mb_kuro",
+  "text": "ガオオオ!! 鍛冶場に侵入者!! 叩き潰して平らな板にする!!",
+  "where": "mb_kuro に隣接して Z で話す時（mbTalk。MBOSSES.open）",
+  "tts": "ガオオオオ！！ 鍛冶場に侵入者！！ 叩き潰して、平らな板にする！！"
+ },
+ {
+  "key": "voice_mbv_open_mb_ignis",
+  "speaker": "mb_ignis",
+  "text": "公爵の領域に踏み込んだ凡人か! 燃えよ、灰になれ!!",
+  "where": "mb_ignis に隣接して Z で話す時（mbTalk。MBOSSES.open）",
+  "tts": "公爵の領域に踏み込んだ凡人か！ 燃えよ、灰になれ！！"
+ },
+ {
+  "key": "voice_mbv_open_mb_mirei",
+  "speaker": "mb_mirei",
+  "text": "ヒィヒィヒ…新鮮なお供えが~ 沼の抱擁は…心地いいのよ~",
+  "where": "mb_mirei に隣接して Z で話す時（mbTalk。MBOSSES.open）",
+  "tts": "ヒィヒィヒ……新鮮なお供えがぁ。沼の抱擁は……心地いいのよぉ。"
+ },
+ {
+  "key": "voice_mbv_open_mb_glaycia",
+  "speaker": "mb_glaycia",
+  "text": "異端よ。聖堂を貴方の存在で穢すとは…裁きを下す。",
+  "where": "mb_glaycia に隣接して Z で話す時（mbTalk。MBOSSES.open）"
+ },
+ {
+  "key": "voice_mbv_open_mb_seraphel",
+  "speaker": "mb_seraphel",
+  "text": "また、赦しを求める者か…天がわたくしの祈りを聞き捨てたのは、いつのことだっただろう…",
+  "where": "mb_seraphel に隣接して Z で話す時（mbTalk。MBOSSES.open）"
+ },
+ {
+  "key": "voice_mbv_open_mb_belial",
+  "speaker": "mb_belial",
+  "text": "跪け、凡人。唐揚げ大魔王は全ての世界を喰らう。貴方の死は、祈りである。",
+  "where": "mb_belial に隣接して Z で話す時（mbTalk。MBOSSES.open）"
+ },
+ {
+  "key": "voice_mbv_die_mb_belial",
+  "speaker": "mb_belial",
+  "text": "唐揚げ…大魔王は…全ての世界を…喰らう…わたくしも…後から…行く…",
+  "where": "90F ベリアルの撃破時（MBOSSES.die。他は共通の die 台詞）",
+  "tts": "唐揚げ大魔王は……全ての世界を……喰らう……わたくしも……後から……行く……"
+ },
+ {
+  "key": "voice_mbv_open_mb_nyx",
+  "speaker": "mb_nyx",
+  "text": "…………",
+  "where": "70F ニクス（無言）。声は作らない（play は無音）",
+  "silent": true
+ },
+ {
+  "key": "voice_mbv_die_mb_nyx",
+  "speaker": "mb_nyx",
+  "text": "………",
+  "where": "ニクスの死亡は共通プール（mbv_m_die）が鳴る。固有の声は無し",
+  "silent": true
+ },
+ {
+  "key": "voice_mbv_m_mid_1",
+  "speaker": "mbv_m",
+  "text": "傷? 些細なことだ。",
+  "where": "男の中ボスのHP 66% を切った時。MBV_LINES.m_mid[0]（機器では台詞の番号と声の番号を同じにして鳴らす）",
+  "tts": "傷？ 些細なことだ。"
+ },
+ {
+  "key": "voice_mbv_m_mid_2",
+  "speaker": "mbv_m",
+  "text": "はっ! 程度か!?",
+  "where": "男の中ボスのHP 66% を切った時。MBV_LINES.m_mid[1]（機器では台詞の番号と声の番号を同じにして鳴らす）",
+  "tts": "はっ！ その程度か！？"
+ },
+ {
+  "key": "voice_mbv_m_mid_3",
+  "speaker": "mbv_m",
+  "text": "まだ立っている? 面白い。",
+  "where": "男の中ボスのHP 66% を切った時。MBV_LINES.m_mid[2]（機器では台詞の番号と声の番号を同じにして鳴らす）",
+  "tts": "まだ立っている？ 面白い。"
+ },
+ {
+  "key": "voice_mbv_f_mid_1",
+  "speaker": "mbv_f",
+  "text": "ふん…。",
+  "where": "女の中ボスのHP 66% を切った時。MBV_LINES.f_mid[0]（機器では台詞の番号と声の番号を同じにして鳴らす）",
+  "tts": "ふん……。"
+ },
+ {
+  "key": "voice_mbv_f_mid_2",
+  "speaker": "mbv_f",
+  "text": "それだけ? ……",
+  "where": "女の中ボスのHP 66% を切った時。MBV_LINES.f_mid[1]（機器では台詞の番号と声の番号を同じにして鳴らす）",
+  "tts": "それだけ？……"
+ },
+ {
+  "key": "voice_mbv_f_mid_3",
+  "speaker": "mbv_f",
+  "text": "まだ、戦えるわ。",
+  "where": "女の中ボスのHP 66% を切った時。MBV_LINES.f_mid[2]（機器では台詞の番号と声の番号を同じにして鳴らす）"
+ },
+ {
+  "key": "voice_mbv_m_low_1",
+  "speaker": "mbv_m",
+  "text": "まさか…!",
+  "where": "男の中ボスのHP 33% を切った時。MBV_LINES.m_low[0]（機器では台詞の番号と声の番号を同じにして鳴らす）",
+  "tts": "まさか……！"
+ },
+ {
+  "key": "voice_mbv_m_low_2",
+  "speaker": "mbv_m",
+  "text": "貴様…本気か…!",
+  "where": "男の中ボスのHP 33% を切った時。MBV_LINES.m_low[1]（機器では台詞の番号と声の番号を同じにして鳴らす）",
+  "tts": "貴様……本気か……！"
+ },
+ {
+  "key": "voice_mbv_m_low_3",
+  "speaker": "mbv_m",
+  "text": "ぐっ…ここまでか…!",
+  "where": "男の中ボスのHP 33% を切った時。MBV_LINES.m_low[2]（機器では台詞の番号と声の番号を同じにして鳴らす）",
+  "tts": "ぐっ……ここまでか……！"
+ },
+ {
+  "key": "voice_mbv_f_low_1",
+  "speaker": "mbv_f",
+  "text": "…!",
+  "where": "女の中ボスのHP 33% を切った時。MBV_LINES.f_low[0]（機器では台詞の番号と声の番号を同じにして鳴らす）",
+  "tts": "はっ……！"
+ },
+ {
+  "key": "voice_mbv_f_low_2",
+  "speaker": "mbv_f",
+  "text": "力…が…",
+  "where": "女の中ボスのHP 33% を切った時。MBV_LINES.f_low[1]（機器では台詞の番号と声の番号を同じにして鳴らす）",
+  "tts": "ちから……が……"
+ },
+ {
+  "key": "voice_mbv_f_low_3",
+  "speaker": "mbv_f",
+  "text": "…まだ…倒れない…",
+  "where": "女の中ボスのHP 33% を切った時。MBV_LINES.f_low[2]（機器では台詞の番号と声の番号を同じにして鳴らす）",
+  "tts": "……まだ……倒れない……"
+ },
+ {
+  "key": "voice_mbv_m_die_1",
+  "speaker": "mbv_m",
+  "text": "…終わり…か。",
+  "where": "男の中ボスの撃破時（90F 以外）。MBV_LINES.m_die[0]（機器では台詞の番号と声の番号を同じにして鳴らす）",
+  "tts": "……終わり……か。"
+ },
+ {
+  "key": "voice_mbv_m_die_2",
+  "speaker": "mbv_m",
+  "text": "くっ…!!",
+  "where": "男の中ボスの撃破時（90F 以外）。MBV_LINES.m_die[1]（機器では台詞の番号と声の番号を同じにして鳴らす）",
+  "tts": "くっ……！！"
+ },
+ {
+  "key": "voice_mbv_m_die_3",
+  "speaker": "mbv_m",
+  "text": "ふっ…良い…一戦だった…",
+  "where": "男の中ボスの撃破時（90F 以外）。MBV_LINES.m_die[2]（機器では台詞の番号と声の番号を同じにして鳴らす）",
+  "tts": "ふっ……良い……一戦だった……"
+ },
+ {
+  "key": "voice_mbv_f_die_1",
+  "speaker": "mbv_f",
+  "text": "…ふふ…",
+  "where": "女の中ボスの撃破時（90F 以外）。MBV_LINES.f_die[0]（機器では台詞の番号と声の番号を同じにして鳴らす）",
+  "tts": "……ふふ……"
+ },
+ {
+  "key": "voice_mbv_f_die_2",
+  "speaker": "mbv_f",
+  "text": "…ごめん…なさい…",
+  "where": "女の中ボスの撃破時（90F 以外）。MBV_LINES.f_die[1]（機器では台詞の番号と声の番号を同じにして鳴らす）",
+  "tts": "……ごめん……なさい……"
+ },
+ {
+  "key": "voice_mbv_f_die_3",
+  "speaker": "mbv_f",
+  "text": "…これで…解放…",
+  "where": "女の中ボスの撃破時（90F 以外）。MBV_LINES.f_die[2]（機器では台詞の番号と声の番号を同じにして鳴らす）",
+  "tts": "……これで……解放……"
+ }
+]
