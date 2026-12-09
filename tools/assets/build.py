@@ -55,11 +55,15 @@ def is_fresh(dst, src, stamp=None):
 def build_images(force):
     import hashlib
     SRC = os.path.join(WEB, "assets")
-    fit_hash = hashlib.sha1(open(os.path.join(HERE, "fit.py"), "rb").read()).hexdigest()[:12]
+    # 印には変換の道具の全部を入れる（fit.py だけだと、絵の形（kdfmt.py の KDS2）を変えても古い出力が残った・2026-12-10）
+    th = hashlib.sha1()
+    for tool in ("fit.py", "kdfmt.py", "build.py"):
+        th.update(open(os.path.join(HERE, tool), "rb").read())
+    fit_hash = th.hexdigest()[:12]
     names = list(fit.SIZES["images"])
     n = 0
     want = {}
-    h = hashlib.sha1(open(os.path.join(HERE, "sprites.py"), "rb").read())
+    h = hashlib.sha1(open(os.path.join(HERE, "sprites.py"), "rb").read() + open(os.path.join(HERE, "kdfmt.py"), "rb").read())
     for dp, _, fn in sorted(os.walk(sprites.SRC)):
         for f in sorted(fn):
             h.update(open(os.path.join(dp, f), "rb").read())
