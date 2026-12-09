@@ -10,6 +10,8 @@
 #include <M5Unified.h>
 #include <atomic>
 #include <map>
+#include <set>
+#include <vector>
 #include <string>
 #include "Assets.h"
 #include "pure/Adpcm.h"
@@ -38,6 +40,7 @@ class Audio {
     stage_ = (uint8_t *)heap_caps_malloc((size_t)kChunkBlocks * kd::adpcm::kBlockBytes, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
     pcm_ = (int16_t(*)[kPcmSamples])heap_caps_calloc(3, sizeof(int16_t) * kPcmSamples, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
     mu_ = xSemaphoreCreateMutex();
+    sfxMu_ = xSemaphoreCreateMutex();
     M5.Speaker.setBufferReleaseCallback(this, &Audio::released);
     M5.Speaker.begin();
     applyVolumes();
@@ -49,7 +52,7 @@ class Audio {
   // ---- 効果音
   // 名前（拡張子なし。例 "hit"・"voice_grandma_die"）を PSRAM へ。戻りは読めた本数
   bool loadSfx(const char *name) {
-    if (sfx_.count(name)) return true;
+    if (hasSfx(name)) return true;
     String p = String("sfx/") + name + ".kda";
     uint32_t n = 0;
     uint8_t *d = assets_->readAll(p.c_str(), n);   // 圧縮（KDA1）のまま取り、PSRAM の PCM へ復号して圧縮のほうは捨てる
@@ -60,9 +63,38 @@ class Audio {
     if (!pcm) { heap_caps_free(d); return false; }
     for (uint32_t b = 0; b < info.blockCount; b++) kd::adpcm::decodeBlock(d + kd::kKdaHeader + (size_t)b * kd::adpcm::kBlockBytes, pcm + (size_t)b * kd::adpcm::kSamplesPerBlock);
     heap_caps_free(d);
-    sfx_[name] = {pcm, info.totalSamples};
-    sfxBytes_ += (size_t)info.totalSamples * 2;
+    xSemaphoreTake(sfxMu_, portMAX_DELAY);
+    auto old = sfx_.find(name);
+    if (old != sfx_.end()) { heap_caps_free(pcm); }   // 別のタスクが先に置いた
+    else { sfx_[name] = {pcm, info.totalSamples}; sfxBytes_ += (size_t)info.totalSamples * 2; }
+    xSemaphoreGive(sfxMu_);
     return true;
+  }
+  bool hasSfx(const char *name) {
+    xSemaphoreTake(sfxMu_, portMAX_DELAY);
+    bool r = sfx_.count(name) != 0;
+    xSemaphoreGive(sfxMu_);
+    return r;
+  }
+
+  // ---- 声（voice_*。本体に無い。SD・ストリーミングから、場面の前にまとめて取る＝app-guide 4.4）
+  // 「いま要る声」の集合を渡す（ここに無い声は、鳴らし終わってから捨てて PSRAM を空ける）。無い・取れない声は 1 回だけ試して諦める。
+  // blocking = true なら取り終えるまで待つ（起動の読み込み）。false なら別のタスクが取る（階の切り替えの間に始めて、描画を止めない）。
+  // 鳴らすのは playSfx(name, true)。まだ取れていない声は鳴らない（その場で取りに行かない）。
+  void setVoices(const std::vector<std::string> &names, bool blocking) {
+    xSemaphoreTake(sfxMu_, portMAX_DELAY);
+    wanted_ = names;
+    xSemaphoreGive(sfxMu_);
+    reapVoices();
+    if (blocking) loadWanted();
+    else { ensureVoiceTask(); voiceWork_ = true; }
+  }
+  size_t voiceCount() {
+    size_t n = 0;
+    xSemaphoreTake(sfxMu_, portMAX_DELAY);
+    for (auto &kv : sfx_) if (strncmp(kv.first.c_str(), "voice_", 6) == 0) n++;
+    xSemaphoreGive(sfxMu_);
+    return n;
   }
   // 本体の素材にある効果音を全部（voice は除く）。progress は (済, 全) を呼ぶ
   size_t preloadSfx(void (*progress)(size_t, size_t) = nullptr) {
@@ -79,16 +111,21 @@ class Audio {
     }
     return ok;
   }
-  size_t sfxCount() const { return sfx_.size(); }
+  size_t sfxCount() { xSemaphoreTake(sfxMu_, portMAX_DELAY); size_t n = sfx_.size(); xSemaphoreGive(sfxMu_); return n; }
   size_t sfxBytes() const { return sfxBytes_; }
 
   bool playSfx(const char *name, bool important = false) {
+    xSemaphoreTake(sfxMu_, portMAX_DELAY);
     auto it = sfx_.find(name);
-    if (it == sfx_.end() && loadSfx(name)) it = sfx_.find(name);
-    if (it == sfx_.end()) return false;
+    const bool voice = strncmp(name, "voice_", 6) == 0;
+    bool found = it != sfx_.end();
+    Sfx s{};
+    if (found) s = it->second;
+    xSemaphoreGive(sfxMu_);
+    if (!found && !voice && loadSfx(name)) { xSemaphoreTake(sfxMu_, portMAX_DELAY); it = sfx_.find(name); found = it != sfx_.end(); if (found) s = it->second; xSemaphoreGive(sfxMu_); }
+    if (!found) return false;   // 声はその場で取りに行かない
     int ch = important ? 1 : (!M5.Speaker.isPlaying(2) ? 2 : (!M5.Speaker.isPlaying(3) ? 3 : -1));
     if (ch < 0) return false;
-    const Sfx &s = it->second;
     if (important) { duckUntil_ = millis() + s.samples / 16; M5.Speaker.setChannelVolume(0, bgmVolume(38)); }
     return M5.Speaker.playRaw(s.pcm, s.samples, 16000, false, 1, ch, important);
   }
@@ -135,13 +172,14 @@ class Audio {
   void end() {
     stopBgm();
     quit_ = true;
-    for (int i = 0; i < 100 && task_; i++) delay(10);
+    for (int i = 0; i < 100 && (task_ || voiceTask_); i++) delay(10);
     M5.Speaker.stop();
     M5.Speaker.end();
   }
 
   // loop() ごとに（M5.update() の後）。復号して PCM を鳴らす。SD・本体の道ならここでリングも補充
   void update() {
+    if (reapPending_) reapVoices();
     M5.Speaker.setChannelVolume(0, bgmVolume(millis() < duckUntil_ ? 38 : 80));
     if (!running_) return;
     if (!taskMode_) {
@@ -169,6 +207,43 @@ class Audio {
 
  private:
   struct Sfx { int16_t *pcm; uint32_t samples; };
+
+  // 要らない声を捨てる。声は ch1 で鳴るので、鳴っている間は捨てず、update() が鳴り終わりに再び試す
+  void reapVoices() {
+    if (M5.Speaker.isPlaying(1)) { reapPending_ = true; return; }
+    reapPending_ = false;
+    xSemaphoreTake(sfxMu_, portMAX_DELAY);
+    for (auto it = sfx_.begin(); it != sfx_.end();) {
+      bool voice = strncmp(it->first.c_str(), "voice_", 6) == 0, keep = false;
+      for (auto &w : wanted_) if (w == it->first) { keep = true; break; }
+      if (voice && !keep) { sfxBytes_ -= (size_t)it->second.samples * 2; heap_caps_free(it->second.pcm); it = sfx_.erase(it); }
+      else ++it;
+    }
+    xSemaphoreGive(sfxMu_);
+  }
+  void loadWanted() {
+    std::vector<std::string> list;
+    xSemaphoreTake(sfxMu_, portMAX_DELAY);
+    list = wanted_;
+    xSemaphoreGive(sfxMu_);
+    for (auto &n : list) {
+      if (missing_.count(n)) continue;
+      if (!loadSfx(n.c_str())) missing_.insert(n);   // 無い声は 1 回で諦める（取れない通信を繰り返さない）
+    }
+  }
+  void ensureVoiceTask() {
+    if (voiceTask_) return;
+    xTaskCreatePinnedToCore(&Audio::voiceMain, "kdvoice", 16384, this, 1, &voiceTask_, 0);
+  }
+  static void voiceMain(void *arg) {
+    auto *self = (Audio *)arg;
+    while (!self->quit_) {
+      if (self->voiceWork_.exchange(false)) self->loadWanted();
+      vTaskDelay(pdMS_TO_TICKS(50));
+    }
+    self->voiceTask_ = nullptr;
+    vTaskDelete(nullptr);
+  }
 
   uint8_t bgmVolume(int base) const { int v = base * set_.bgm / 6; return (uint8_t)(v > 255 ? 255 : v); }
   uint8_t sfxVolume() const { int v = 150 * set_.sfx / 6; return (uint8_t)(v > 255 ? 255 : v); }
@@ -240,6 +315,12 @@ class Audio {
   volatile bool quit_ = false;
   std::atomic<bool> busy_[3]{};
   std::map<std::string, Sfx> sfx_;
+  SemaphoreHandle_t sfxMu_ = nullptr;
+  std::vector<std::string> wanted_;
+  std::set<std::string> missing_;
+  TaskHandle_t voiceTask_ = nullptr;
+  std::atomic<bool> voiceWork_{false};
+  bool reapPending_ = false;
   size_t sfxBytes_ = 0;
   // BGM の状態（mu_ で守る。wr_・rd_ は単調増加のブロック数）
   std::atomic<bool> running_{false}, taskMode_{false};

@@ -313,7 +313,8 @@ void App::handle(const std::vector<kd::Event>& evs) {
       }
       case kd::Ev::DamageEnemy: hitUids_.push_back(e.a); hitUntil_ = now_ + 130; break;
       case kd::Ev::DamagePlayer: playerHitUntil_ = now_ + 130; break;
-      case kd::Ev::FloorEntered: memset(seen_, 0, sizeof seen_); tweens_.clear(); floats_.clear(); flashes_.clear(); aim_.clear(); moved = false; screenFlashUntil_ = 0; break;
+      case kd::Ev::Screen: host_.jobKnown(g_.save.job); break;
+      case kd::Ev::FloorEntered: host_.floorEntered(e.a); memset(seen_, 0, sizeof seen_); tweens_.clear(); floats_.clear(); flashes_.clear(); aim_.clear(); moved = false; screenFlashUntil_ = 0; break;
       case kd::Ev::Save: host_.saveGame(kd::serialize(g_.save)); break;
       default: break;
     }
