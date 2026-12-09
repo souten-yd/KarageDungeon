@@ -7,6 +7,7 @@
 #include "Game.h"
 #include "Query.h"
 #include "Host.h"
+#include "SpriteSet.h"
 
 namespace kdui {
 
@@ -69,7 +70,7 @@ class App {
   static uint16_t toneInk(Tone t);
 
   // ---- 画面 ----
-  void drawTitle(); void drawJob(); void drawTown(); void drawList(); void drawDungeon(); void drawGate(); void drawMap(); void drawMenu(); void drawHelp();
+  void drawTitle(); void drawJobSelect(); void drawTown(); void drawList(); void drawDungeon(); void drawGate(); void drawMap(); void drawMenu(); void drawHelp();
   void drawGameOver(); void drawClear(); void drawDialog(); void drawPotion(); void drawStairs(); void drawSpeech(); void drawToast();
   void drawHud(int w, bool menu, const char* place); void drawRing(); void drawCap(const char* place); void drawActionButtons(bool dim);
   void drawView();
@@ -138,6 +139,14 @@ class App {
   // ダンジョンの配置
   Rect view_{0, 24, 264, 216}; int ppx_ = 120, ppy_ = 120, T = 24, vision_ = 5;
   void layoutDungeon();
+  // キャラの絵の束（向き・動きで描き分ける。ui/SpriteSet.h）
+  struct JobSprites { bool tried = false; kd::SpriteSet set; Image im[3]; };
+  JobSprites jobs_[kd::JOB_COUNT];
+  JobSprites& jobSprites(int job);
+  // 足もと（下端の中央）を (footX, footY) に合わせて描く
+  void drawJob(int job, int anim, int dir8, uint32_t t, int footX, int footY, Tint tint = TintNone);
+  uint32_t attackT0_ = 0; bool attacking_ = false; int lastIdleFrame_ = -1;
+  int playerAnim(uint32_t& t, bool moving) const;
 };
 
 }  // namespace kdui

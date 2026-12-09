@@ -34,6 +34,8 @@ class Host {
   virtual Image image(const char* name) = 0;                       // "hero"・"tile_wall"…（無ければ ok() が false）
   // 画面いっぱいの背景（"bg_title" など）を展開した RGB565 の枠。無ければ null。swapped = バイト順が逆（LGFX_Sprite の枠）
   virtual const uint16_t* background(const char* name, bool& swapped) = 0;
+  // 絵と同じ置き場の小さなファイル（"job_hero.idx" など）。返す pointer はずっと有効。無ければ false
+  virtual bool blob(const char* name, const uint8_t*& data, size_t& size) = 0;
   virtual void push(int x, int y, int w, int h, const uint16_t* px) = 0;   // 帯を画面へ送る
   virtual void sfx(const char* name) = 0;                          // core の名前のまま（"sfx_hit"）
   virtual void voice(const char* name) = 0;

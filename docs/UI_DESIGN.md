@@ -389,3 +389,4 @@ core は時間を持たず、出来事の列を返す（PORT_PLAN 3 章）。ui 
 - 一時停止の代わりのメニューから開く「技の説明」「これまでの記録」「設定」は、店と同じ一覧の型で作った（見本の 24〜26）。設定: BGM・効果音の音量、消音、狙いの助け、CoreS3 はボタンの列の左右、StopWatch は青のキーの役。
 - メニューの「中断」は「中断しておわる」（確かめの後にランチャーへ戻る）。記録は core が節目で保存した所まで。
 - 声（おばあさん・中ボス）は本体に無い。SD かストリーミングに `sfx/voice_*.kda` があれば鳴る。
+- **キャラ（5 ジョブ）は SpriteKiln の絵の束**（2026-12-10）: `job_<job>_{idle,walk,attack}.kds` と `job_<job>.idx` を `ui/SpriteSet.h` で読み、core の向き（`dun.player.dirIdx`）と動きで描き分ける（`App::drawJob`）。待機は idle を繰り返す（コマが変わったときだけ、自分のまわりの小さな四角を描き直す）・歩く拍の間は walk・Attack／Skill の Action で attack を 1 回。足もと（`footY` の行・コマの中央）をマスの下端の中央へ。ジョブ選択のタブ・弧も同じ絵（下向きの idle）。旧の `hero.png` 系は使わない。見本: `tools/sim/run.sh sprites`（8 方向の待機と攻撃・各ジョブ）。
