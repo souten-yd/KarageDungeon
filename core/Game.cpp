@@ -529,7 +529,7 @@ struct Game::Impl {
     D.miniBossFight = true;
     const MiniBossDef& def = MBOSSES[e.mbFloor / 10 - 1];
     { Event& v = E(Ev::Speech); v.s = def.open; v.s2 = def.name; v.x = 4.2f; }
-    voice(std::string("mbv_open_") + e.id);
+    if (std::string(e.id) != "mb_nyx") voice(std::string("voice_mbv_open_") + e.id);   // ニクスは無言（声を作らない）
     sfx("sfx_boss");
     shake(10);
     screenFlash(0.18f);
@@ -554,10 +554,13 @@ struct Game::Impl {
     sfx("sfx_boss", 0.9f);
     bool m = def.gender == 'm';
     const char* line;
+    int pick = 0;
     if (floor == 90) line = def.die;
-    else { int k = m ? 4 : 5; line = MBV_LINES[k][rI(3)]; }
+    else { int k = m ? 4 : 5; pick = rI(3); line = MBV_LINES[k][pick]; }
     { Event& v = E(Ev::Speech); v.s = line; v.s2 = def.name; v.x = 4.2f; }
-    voice(floor == 90 ? std::string("mbv_die_") + e.id : std::string("mbv_") + (m ? "m_" : "f_") + "die");
+    // 声の名は tools/voice/lines.json の key（台詞の束は 1 から数える）。ニクスは無言
+    if (std::string(e.id) != "mb_nyx")
+      voice(floor == 90 ? std::string("voice_mbv_die_") + e.id : std::string("voice_mbv_") + (m ? "m_" : "f_") + "die_" + std::to_string(pick + 1));
     toast(std::to_string(floor) + "F の中ボスを討伐! 階段とワープゲートが解放された。");
   }
   void mbStageCheck(Enemy& e) {
@@ -565,15 +568,17 @@ struct Game::Impl {
     bool m = MBOSSES[e.mbFloor / 10 - 1].gender == 'm';
     if (!e.saidMid && ratio < 0.66) {
       e.saidMid = true;
-      const char* line = MBV_LINES[m ? 0 : 1][rI(3)];
+      int pick = rI(3);
+      const char* line = MBV_LINES[m ? 0 : 1][pick];
       { Event& v = E(Ev::Speech); v.s = line; v.s2 = e.name; v.x = 3.2f; }
-      voice(std::string("mbv_") + (m ? "m_" : "f_") + "mid");
+      if (std::string(e.id) != "mb_nyx") voice(std::string("voice_mbv_") + (m ? "m_" : "f_") + "mid_" + std::to_string(pick + 1));
     }
     if (!e.saidLow && ratio < 0.33) {
       e.saidLow = true;
-      const char* line = MBV_LINES[m ? 2 : 3][rI(3)];
+      int pick = rI(3);
+      const char* line = MBV_LINES[m ? 2 : 3][pick];
       { Event& v = E(Ev::Speech); v.s = line; v.s2 = e.name; v.x = 3.2f; }
-      voice(std::string("mbv_") + (m ? "m_" : "f_") + "low");
+      if (std::string(e.id) != "mb_nyx") voice(std::string("voice_mbv_") + (m ? "m_" : "f_") + "low_" + std::to_string(pick + 1));
     }
   }
 
