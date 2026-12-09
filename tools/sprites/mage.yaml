@@ -1,15 +1,32 @@
 spritekiln: 1
 shadow: null
-camera: {pitch: 38, scale: 0.044, center: [0.06, 0.95, 0]}
+camera: {pitch: 38, scale: 0.048, center: [0.1, 1.06, 0]}
 extends: humanoid
 name: mage
-# 魔術師: 青いローブ・青い三角帽・杖。元の絵は web/assets/mage.png
-brief: {summary: 青いローブの魔術師。帽子と杖, must_keep: [青いローブ, 帽子, 杖], simplify: []}
+# 魔術師: 青いローブ・青いとんがり帽子・先に青い玉の大きな杖。元の絵は web/assets/mage.png
+brief: {summary: 青いローブの魔術師。青い三角帽と杖, must_keep: [青いローブ, 青い三角帽, 青い玉の杖], simplify: []}
 ramps:
   robe: ["#0a1030", "#142a70", "#2448b8", "#4a78e8", "#98baff"]
 materials:
   cloth: {ramp: robe}
+  hatm: {ramp: robe, bands: [1, 4]}
+  magic: {ramp: fx_core, emissive: true}
+  skin: {ramp: skin, gamma: 0.5}
+parts:
+  hat_cone:
+    material: hatm
+    space: head
+    blend: 0.03
+    prims:
+      - cone: {a: [0, 0.3, 0], b: [-0.02, 0.88, -0.14], r: [0.23, 0.01]}
+      - cylinder: {a: [0, 0.29, 0], b: [0, 0.33, 0], r: 0.33}
 remove: [use.sword]
 use:
-  - {kit: hat, with: {}}
-  - {kit: staff, at: wrist_R}
+  - {kit: staff, at: wrist_R, with: {orb: 0.13, thick: 0.09, length: 1.0}}
+animations:
+  attack:
+    loop: false
+    keys:
+      - {ms: 120, set: {hand_R: [0.30, 0.30, 0.2], lean: -0.05, twist: -0.2}}
+      - {ms: 90, set: {root: [0, 0, 0.08], lean: 0.15, twist: 0.25, hand_R: [0.22, 0.2, 0.4]}}
+      - {ms: 150, set: {hand_R: [0.30, 0.10, 0.18], lean: 0.0, twist: 0.0}}

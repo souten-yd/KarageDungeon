@@ -60,12 +60,13 @@ def sheet(job, board, kdir, tile, out):
     pick = lambda k: fit.rgb565(new[k])
     W = tile * 2
     cols = 8
+    n_att = len([k for k in new if k.startswith('attack_e_')])
     rows = [
         ('旧: 止まり/歩き', [old_cell(floor, tile, i) for i in old]),
         ('新 idle 8方向', [cell(floor, tile, pick(f'idle_{d}_0'), fy) for d in DIRS8]),
         ('新 walk 0..7 (e)', [cell(floor, tile, pick(f'walk_e_{i}'), fy) for i in range(8)]),
         ('新 walk 0..7 (s)', [cell(floor, tile, pick(f'walk_s_{i}'), fy) for i in range(8)]),
-        ('新 attack (e)', [cell(floor, tile, pick(f'attack_e_{i}'), fy) for i in range(8)]),
+        ('新 attack (e)', [cell(floor, tile, pick(f'attack_e_{i}'), fy) for i in range(n_att)]),
     ]
     img = Image.new('RGBA', (W * cols, W * len(rows)), (20, 20, 28, 255))
     for r, (_, cs) in enumerate(rows):
@@ -77,7 +78,30 @@ def sheet(job, board, kdir, tile, out):
     print(out / f'{job}_{board}.png', [r[0] for r in rows])
 
 
-if __name__ == '__main__':
+def overview(board, tile, jobs, kdirs, out):
+    """5 ジョブ 1 枚: 各行 = 旧(止まり・歩き) | 新 idle 5 方向(s,se,e,ne,n) | 新 walk(e) の 4 コマ"""
+    floor = fit.fit('tile_floor', board)[0].convert('RGBA')
+    W = tile * 2
+    img = Image.new('RGBA', (W * 11, W * len(jobs)), (20, 20, 28, 255))
+    for r, (job, kd) in enumerate(zip(jobs, kdirs)):
+        new = load(kd, job)
+        fy = foot_row(new['idle_s_0'])
+        cs = [old_cell(floor, tile, fit.rgb565(i)) for i in fit.fit(job, board)]
+        cs += [cell(floor, tile, fit.rgb565(new[f'idle_{d}_0']), fy) for d in ('s', 'se', 'e', 'ne', 'n')]
+        cs += [cell(floor, tile, fit.rgb565(new[f'walk_e_{i}']), fy) for i in (0, 2, 4, 6)]
+        for c, ci in enumerate(cs):
+            img.paste(ci, (c * W, r * W))
+    img = img.resize((img.width * ZOOM, img.height * ZOOM), Image.NEAREST)
+    img.convert('RGB').save(out)
+    print(out)
+
+
+if __name__ == '__main__' and sys.argv[1] == 'jobs':
+    # python3 tools/sprites/compare.py jobs <cores3 の kiln 出力の親> <stopwatch の同> <出力のひな形 jobs_v2_{}.png>  （各 <親>/<job> に出力）
+    jobs = ['hero', 'paladin', 'mage', 'summoner', 'unjob']
+    for board, tile, root in (('cores3', 24, sys.argv[2]), ('stopwatch', 32, sys.argv[3])):
+        overview(board, tile, jobs, [f'{root}/{j}' for j in jobs], pathlib.Path(sys.argv[4].format(board)))
+elif __name__ == '__main__':
     job, k1, k2, out = sys.argv[1], sys.argv[2], sys.argv[3], pathlib.Path(sys.argv[4])
     sheet(job, 'cores3', k1, 24, out)
     sheet(job, 'stopwatch', k2, 32, out)

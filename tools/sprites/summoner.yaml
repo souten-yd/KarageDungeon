@@ -1,16 +1,32 @@
 spritekiln: 1
 shadow: null
-camera: {pitch: 38, scale: 0.044, center: [0.06, 0.95, 0]}
+camera: {pitch: 38, scale: 0.048, center: [0.1, 1.06, 0]}
 extends: humanoid
 name: summoner
 # 召喚士: 紫のローブ・金髪・輪のついた杖。元の絵は web/assets/summoner.png
-brief: {summary: 紫のローブの召喚士。金髪と輪の杖, must_keep: [紫のローブ, 金髪, 杖], simplify: []}
+brief: {summary: 紫のローブの召喚士。金髪と輪の杖, must_keep: [紫のローブ, 金髪, 輪の杖], simplify: []}
 ramps:
   robe: ["#180a28", "#341a5c", "#5a2e98", "#8a56cc", "#c8a0f0"]
   blond: ["#3a2a10", "#7a5a20", "#b89038", "#e8c860", "#fff0a8"]
 materials:
   cloth: {ramp: robe}
   hair: {ramp: blond}
+  skin: {ramp: skin, gamma: 0.5}
+  ring: {ramp: gold, finish: metal}
+parts:
+  staff_ring:
+    material: ring
+    floating: true
+    space: staff
+    prims:
+      - torus: {c: [0, 1.15, 0], R: 0.16, r: 0.04}
 remove: [use.sword]
 use:
-  - {kit: staff, at: wrist_R}
+  - {kit: staff, at: wrist_R, with: {orb: 0.1, thick: 0.08, length: 1.0}}
+animations:
+  attack:
+    loop: false
+    keys:
+      - {ms: 120, set: {hand_R: [0.30, 0.30, 0.2], lean: -0.05, twist: -0.2}}
+      - {ms: 90, set: {root: [0, 0, 0.08], lean: 0.15, twist: 0.25, hand_R: [0.22, 0.2, 0.4]}}
+      - {ms: 150, set: {hand_R: [0.30, 0.10, 0.18], lean: 0.0, twist: 0.0}}
