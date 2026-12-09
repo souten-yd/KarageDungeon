@@ -14,6 +14,7 @@
 #include "builtin_assets.h"
 #include "../shim/launcher_assets.h"
 #include "pure/Formats.h"
+#include "pure/Kds2.h"
 
 namespace kdev {
 
@@ -100,6 +101,14 @@ class Assets {
     uint32_t n = 0;
     uint8_t *d = readAll(path, n);
     if (!d) return nullptr;
+    if (kd::isKds2(d, n)) {   // 圧縮した絵（KDS2）は、ここで KDS1 の形（RGB565）へ戻して持つ。圧縮した方は捨てる（ui は今までどおり Image を受け取る）
+      size_t need = kd::kds2DecodedSize(d, n);
+      uint8_t *o = need ? (uint8_t *)heap_caps_malloc(need, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT) : nullptr;
+      bool ok = o && kd::kds2Decode(d, n, o, need);
+      heap_caps_free(d);
+      if (!ok) { if (o) heap_caps_free(o); return nullptr; }
+      d = o; n = (uint32_t)need;
+    }
     evictFor(n);
     cache_[key] = {d, n, ++tick_, pin};
     cachedBytes_ += n;

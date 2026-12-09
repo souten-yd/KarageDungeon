@@ -30,6 +30,22 @@
 - 左向きは描くときに反転する（絵は持たない）。
 - 変換（`fit.py`）: 中身の外接の四角の長い辺を `sizes.json` の px に合わせる・歩きは同じ倍率・色に不透明度を掛けてから縮める（ふちが黒くにじまない）・α<128 を透明にする。不透明なのに偶然 `0xF81F` になる画素は `0xF81E` へずらす。
 
+### KDS2（圧縮した絵）
+背景の JPEG 以外の絵（キャラ・敵・タイル・アイコンなど）は、KDS1 と KDS2 の小さいほうで書く（`tools/assets/kdfmt.py` の `kds_best`）。KDS2 は 色の表（256 色以下）＋ 連なり（RLE）。機器は `Assets::get()` が読み込みの時に KDS1 の形（RGB565・透明 `0xF81F`・コマは縦並び）へ戻して PSRAM に持つので、画面側（`Image`・`loadImage`）は KDS1 と同じ。復号は純粋な C++（`src/pure/Kds2.h`）。
+
+| 位置 | 型 | 中身 |
+|---|---|---|
+| 0 | char[4] | `KDS2` |
+| 4 | u16 × 3 | 幅・高さ・コマ数（KDS1 と同じ意味） |
+| 10 | u16 | 色数（0〜256） |
+| 12〜 | u16 × 色数 | パレット（RGB565。透明の色は入れない） |
+| 続き | バイト列 | 全画素（コマの順・左上から）の連なり。`0xxxxxxx` = x+1 画素のそのまま（続く x+1 バイトがパレットの番号）／ `10xxxxxx` = 透明が x+1 画素 ／ `11xxxxxx` = 同じ色が x+3 画素（続く 1 バイトが番号） |
+
+- 256 色を超える絵（縮小した AI の絵）は、Pillow の median cut で 256 色へ減らす（画素ごとの誤差の平均は 1 以下・RGB565 の 1 段ほど）。SpriteKiln の絵は元から 256 色以下で、可逆。
+- 効果（`build.py` の出力）: 本体へ埋める絵（背景の JPEG 込み）は CoreS3 1.20MB → 0.32MB、StopWatch 2.19MB → 0.54MB。像（Flash の使用）は CoreS3 約 2.0MB、StopWatch 約 2.26MB（上限 4.19MB）。
+- 復号の時間: 1 画素 数サイクルの 1 回走査。最大の束（StopWatch の勇者の attack・約 10 万画素）で数 ms、画面の絵 1 枚は 1ms 未満。復号した絵は KDS1 の大きさで PSRAM に持つので、キャッシュの予算（`setBudget`）は復号後の大きさで数える。
+- 試験: `tools/assets/test/run.sh`（Python の符号器の画素と C++ の復号が一致するか・壊れた入力を拒むか）。
+
 ### キャラの絵の束（`job_<job>_<動作>.kds` と `job_<job>.idx`）
 5 ジョブの体の絵（`hero`・`paladin`・`mage`・`summoner`・`unjob`）。SpriteKiln（骨格・3D の形を YAML で書いて CPU で描く道具）の出力が正本で、`assets/sprites/<job>/<board>/<job>.png|json`（atlas ＋ Aseprite 形式の JSON）と `portrait.png` に置く。YAML は `tools/sprites/<job>.yaml`、描き直しは `SPRITEKILN_PY=<venv の python> python3 tools/sprites/render_all.py`（`build.py` は SpriteKiln を要らない）。旧の AI の絵（`hero.kds`・`hero_walk` など）は機器の素材から外した（`sizes.json` の `"device": false`。`tools/mock` の見本だけが読む）。
 
@@ -49,7 +65,7 @@
 - 足もと: 反転の軸と足の x はコマの中央。y は「コマの上端から足もとの行」（止まりの足の裏。動作ごとに値が違う）。攻撃で前へ踏み込むと、足はその行より下へはみ出る。描くときは足もとをマスの下端の中央へ合わせる。
 - **向き**: core の `dirIdx`（`core/Game.h` の `DIRS`: 0=→ 1=↘ 2=↓ 3=↙ 4=← 5=↖ 6=↑ 7=↗）→ 絵の向き: →=e・↘=se・↓=s・↑=n・↗=ne、↙=se 反転・←=e 反転・↖=ne 反転。対応は `ui/SpriteSet.h` の 1 か所だけ。`frame(anim, dir8, t_ms)` が（その動作の kds のコマ番号, 反転するか）を返す。
 - 大きな絵（ジョブ選択）: `portrait_<job>.kds`（1 コマ。名前は従来のまま。s 向き・idle の 1 コマで、中身の長辺が CoreS3 64px・StopWatch 96px）。
-- 大きさ（`build.py` の出力）: 本体へ埋める絵は CoreS3 1.20MB・StopWatch 2.19MB。
+- 大きさ: 束の 3 つの kds も KDS2 で書く（上の数字は KDS2 のあと）。
 
 ### KDA1（BGM・効果音）
 16kHz モノラル IMA-ADPCM。ブロック単位で途中から読める。32 バイトの見出し + 256 バイトのブロック × `blockCount`。
