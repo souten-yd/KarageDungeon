@@ -1,0 +1,112 @@
+# 全画面（docs/ui-mock と同じ番号）。中身は本物の core の状態。
+act newgame 0
+wait 3200
+lv 9
+maxfloor 34
+gold 1280
+save
+open title
+shot 01-title
+open job 0
+shot 02-job
+open town
+shot 03-town
+open shop 0
+c: tap 160 90            # 2 行目（大剣）を選ぶ
+s: key A
+shot 04-shop
+gold 2100
+open shop 3
+shot 05-summon
+gold 1280
+give w_spear 1
+give a_mail 1
+give r_spd 1
+open sell
+c: tap 160 130
+s: key A
+s: key A
+shot 06-sell
+open town
+c: tap 120 150           # 宿屋
+s: tap 121 345
+shot 07-inn
+c: tap 90 150            # やめる
+s: key B long
+unlock 10 20 30
+act towngate
+c: tap 160 100           # 30F
+s: key A long
+shot 13-gate
+c: tap 30 220            # 戻る
+s: key B long
+act buy 7 0              # 見透かしメガネ（長い知らせ）
+shot 18-toast
+wait 3200
+equip 0 w_sword
+equip 1 a_leather
+floor 34
+wait 3200
+hp 96
+mp 22
+open dungeon
+shot 08-dungeon
+c: tap 220 132           # 右へ 1 歩
+s: tap 330 205
+c: hold 132 200 900      # 下へ歩き続ける
+s: hold 233 320 900
+shot 09-walk
+calm
+equip 0 w_spear
+c: flick 100 150 40 -40  # 右上を向く（槍の届くマスが出る）
+s: flick 200 250 40 -40
+shot 10-aim
+hp 41
+potion
+shot 11-potion
+c: tap 20 40             # 板の外 = 閉じる
+s: key B long
+open bag
+c: tap 160 170
+s: key A
+s: key A
+shot 12-bag
+open dungeon
+near exit
+act forward
+shot 14-stairs
+act stay
+c: hold 132 60 500
+s: hold 233 80 500
+open map
+shot 19-map
+open menu
+shot 20-menu
+open skills
+shot 24-skills
+open log
+shot 25-log
+open settings
+shot 26-settings
+floor 40
+wait 3200
+calm
+near boss
+hp 120
+shot 15-talk
+c: tap 290 180           # 「話す」
+s: key A long
+shot 16-speech
+floor 80
+wait 3200
+calm
+near boss
+hp 120
+act attack
+shot 17-speech-long
+open help 0
+shot 21-help
+over
+shot 22-gameover
+clear
+shot 23-clear
