@@ -12,14 +12,16 @@ cases["sine"] = [int(12000 * math.sin(i * 0.05) + 6000 * math.sin(i * 0.31)) for
 cases["noise"] = [rng.randint(-32768, 32767) for _ in range(505 * 30)]
 cases["silence"] = [0] * (505 * 5)
 cases["square"] = [32767 if (i // 40) % 2 else -32768 for i in range(505 * 20)]
+cases["pad"] = [rng.randint(-3000, 3000) for _ in range(505 * 3 + 77)]
 cases["short"] = [rng.randint(-2000, 2000) for _ in range(505 * 2 + 7)]
 fail = 0
 for name, samples in cases.items():
     raw = array.array("h", samples).tobytes()
-    pyk = adpcm.encode_kda(raw, 16000, 1 if len(samples) > 505 * 2 else 0)
+    pad = name == "pad"
+    pyk = adpcm.encode_kda(raw, 16000, 1 if len(samples) > 505 * 2 and not pad else 0, pad)
     with open(os.path.join(tmp, name + ".raw"), "wb") as f: f.write(raw)
-    loop = 1 if len(samples) > 505 * 2 else 0
-    subprocess.check_call([enc, "enc", os.path.join(tmp, name + ".raw"), os.path.join(tmp, name + ".kda"), "16000", str(loop)])
+    loop = 1 if len(samples) > 505 * 2 and not pad else 0
+    subprocess.check_call([enc, "enc", os.path.join(tmp, name + ".raw"), os.path.join(tmp, name + ".kda"), "16000", str(loop)] + (["pad"] if pad else []))
     ck = open(os.path.join(tmp, name + ".kda"), "rb").read()
     ok1 = ck == pyk
     subprocess.check_call([enc, "dec", os.path.join(tmp, name + ".kda"), os.path.join(tmp, name + ".dec")])
@@ -30,6 +32,12 @@ for name, samples in cases.items():
     a = array.array("h"); a.frombytes(cd)
     first_ok = all(a[b * 505] == samples[b * 505] for b in range(len(a) // 505))
     msg = ""
+    if pad:
+        import struct
+        tot = struct.unpack_from("<I", pyk, 24)[0]
+        okp = tot == len(samples) and len(a) == 505 * 4
+        msg = " 総サンプル=%d 埋め=%s" % (tot, okp)
+        fail += not okp
     if name == "sine":
         sig = sum(s * s for s in samples[:len(a)]); err = sum((x - y) ** 2 for x, y in zip(samples, a)) or 1
         snr = 10 * math.log10(sig / err); msg = " SNR=%.1fdB" % snr

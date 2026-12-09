@@ -1,5 +1,5 @@
 // KDA1 の符号化・復号の道具（src/pure/Adpcm.h と同じ実装。Python の adpcm.py と bit 単位で一致することを test/run.sh が確かめる）。
-//   adpcm_enc enc <in.raw(s16le mono)> <out.kda> <rate> <loopStartBlock>
+//   adpcm_enc enc <in.raw(s16le mono)> <out.kda> <rate> <loopStartBlock> [pad]   （pad: 0 で最後のブロックまで埋める＝効果音。総サンプル数は本当の数）
 //   adpcm_enc dec <in.kda> <out.raw>
 #include <stdio.h>
 #include <stdlib.h>
@@ -26,13 +26,16 @@ int main(int argc, char **argv) {
     auto raw = slurp(argv[2]);
     uint32_t rate = (uint32_t)atoi(argv[4]), loopStart = (uint32_t)atoi(argv[5]);
     size_t samples = raw.size() / 2;
-    uint32_t blocks = (uint32_t)(samples / kd::adpcm::kSamplesPerBlock);   // 端数（505 未満）は捨てる
+    const size_t real = samples;
+    bool pad = argc >= 7 && !strcmp(argv[6], "pad");
+    if (pad && samples % 505) { raw.resize((samples + 505 - samples % 505) * 2, 0); samples = raw.size() / 2; }
+    uint32_t blocks = (uint32_t)(samples / kd::adpcm::kSamplesPerBlock);   // 端数（505 未満）は捨てる（pad なら端数は無い）
     if (!blocks) { fprintf(stderr, "短すぎる\n"); return 2; }
     if (loopStart >= blocks) loopStart = 0;
     std::vector<uint8_t> out;
     out.insert(out.end(), {'K', 'D', 'A', '1'});
     w32(out, rate); w32(out, blocks); w16(out, 256); w16(out, 505); w32(out, loopStart); w32(out, blocks);
-    w32(out, blocks * 505); w32(out, 0);
+    w32(out, pad ? (uint32_t)real : blocks * 505); w32(out, 0);
     int index = 0;
     std::vector<int16_t> in(505);
     for (uint32_t b = 0; b < blocks; b++) {

@@ -3,7 +3,7 @@
 //   リングへの補充: SD・本体の道は loop() から update() の中（メインのタスク。SD は画面と同じバスなので別のタスクから触らない）。
 //   ストリーミングの道は別のタスクが 16KB ずつ取る（HTTP の待ちで描画を止めない）。どちらでも update() が復号して鳴らす。
 // - 曲の終わりは loop 区間の頭へ戻る（KDA1 の見出し）。切り替えは今の曲を止めて新しい曲を開く（キュー済みの 0.25 秒は鳴り切る）。
-// - 効果音: sfx/<名前>.wav を読んで PSRAM に持つ（preloadSfx）。チャンネル 1 = 重要（BGM を一時的に下げる）・2/3 = 通常。BGM = チャンネル 0。
+// - 効果音: sfx/<名前>.kda（ADPCM）を読んで PSRAM の PCM へ復号して持つ（preloadSfx）。チャンネル 1 = 重要（BGM を一時的に下げる）・2/3 = 通常。BGM = チャンネル 0。
 // - 音量 0..10（6 が基準）・消音。設定は Settings（Save.h が NVS へ）。
 #pragma once
 #include <Arduino.h>
@@ -50,26 +50,30 @@ class Audio {
   // 名前（拡張子なし。例 "hit"・"voice_grandma_die"）を PSRAM へ。戻りは読めた本数
   bool loadSfx(const char *name) {
     if (sfx_.count(name)) return true;
-    String p = String("sfx/") + name + ".wav";
+    String p = String("sfx/") + name + ".kda";
     uint32_t n = 0;
-    uint8_t *d = assets_->readAll(p.c_str(), n);
+    uint8_t *d = assets_->readAll(p.c_str(), n);   // 圧縮（KDA1）のまま取り、PSRAM の PCM へ復号して圧縮のほうは捨てる
     if (!d) return false;
-    kd::WavInfo wi;
-    if (!kd::parseWav(d, n, wi) || wi.sampleRate != 16000) { heap_caps_free(d); return false; }
-    sfx_[name] = {d, wi.offset, wi.bytes};
-    sfxBytes_ += n;
+    kd::KdaInfo info;
+    if (!kd::parseKda(d, n, n, info) || info.sampleRate != 16000 || info.totalSamples == 0 || info.totalSamples > info.blockCount * kd::adpcm::kSamplesPerBlock) { heap_caps_free(d); return false; }
+    int16_t *pcm = (int16_t *)heap_caps_malloc((size_t)info.blockCount * kd::adpcm::kSamplesPerBlock * 2, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+    if (!pcm) { heap_caps_free(d); return false; }
+    for (uint32_t b = 0; b < info.blockCount; b++) kd::adpcm::decodeBlock(d + kd::kKdaHeader + (size_t)b * kd::adpcm::kBlockBytes, pcm + (size_t)b * kd::adpcm::kSamplesPerBlock);
+    heap_caps_free(d);
+    sfx_[name] = {pcm, info.totalSamples};
+    sfxBytes_ += (size_t)info.totalSamples * 2;
     return true;
   }
   // 本体の素材にある効果音を全部（voice は除く）。progress は (済, 全) を呼ぶ
   size_t preloadSfx(void (*progress)(size_t, size_t) = nullptr) {
     size_t total = 0, ok = 0;
-    for (size_t i = 0; i < kdgen::kCount; i++) if (strncmp(kdgen::kEntries[i].path, "sfx/", 4) == 0) total++;
+    for (size_t i = 0; i < kdgen::kCount; i++) if (strncmp(kdgen::kEntries[i].path, "kd/sfx/", 7) == 0) total++;
     size_t done = 0;
     for (size_t i = 0; i < kdgen::kCount; i++) {
       const char *path = kdgen::kEntries[i].path;
-      if (strncmp(path, "sfx/", 4) != 0) continue;
-      String name = String(path + 4);
-      name.remove(name.length() - 4);   // .wav
+      if (strncmp(path, "kd/sfx/", 7) != 0) continue;
+      String name = String(path + 7);
+      name.remove(name.length() - 4);   // .kda
       if (loadSfx(name.c_str())) ok++;
       if (progress) progress(++done, total);
     }
@@ -85,8 +89,8 @@ class Audio {
     int ch = important ? 1 : (!M5.Speaker.isPlaying(2) ? 2 : (!M5.Speaker.isPlaying(3) ? 3 : -1));
     if (ch < 0) return false;
     const Sfx &s = it->second;
-    if (important) { duckUntil_ = millis() + s.bytes / 32; M5.Speaker.setChannelVolume(0, bgmVolume(38)); }
-    return M5.Speaker.playRaw((const int16_t *)(s.data + s.offset), s.bytes / 2, 16000, false, 1, ch, important);
+    if (important) { duckUntil_ = millis() + s.samples / 16; M5.Speaker.setChannelVolume(0, bgmVolume(38)); }
+    return M5.Speaker.playRaw(s.pcm, s.samples, 16000, false, 1, ch, important);
   }
 
   // ---- BGM
@@ -164,7 +168,7 @@ class Audio {
   }
 
  private:
-  struct Sfx { uint8_t *data; uint32_t offset, bytes; };
+  struct Sfx { int16_t *pcm; uint32_t samples; };
 
   uint8_t bgmVolume(int base) const { int v = base * set_.bgm / 6; return (uint8_t)(v > 255 ? 255 : v); }
   uint8_t sfxVolume() const { int v = 150 * set_.sfx / 6; return (uint8_t)(v > 255 ? 255 : v); }

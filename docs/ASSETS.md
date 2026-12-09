@@ -4,13 +4,13 @@
 
 ## 1. 素材の置き場と形
 
-置き場（SD の `/apps/karaage/data/`、ストリーミングの `…/apps/karaage/data/`、ControlDeck の素材の置き場 `data/companion/apps/karaage/data/` は同じ木）:
+置き場（SD の `/apps/karaage/data/`、ストリーミングの `…/apps/karaage/data/`、ControlDeck の素材の置き場 `data/companion/apps/karaage/data/` は同じ木）。**木の根の下に 1 段 `kd/` がある**（ControlDeck の素材の包みは root の接頭辞が要るため）。アプリは論理パス（`img/cores3/hero.kds`）で呼び、`Assets` が `kd/` を足す。下の表のパスは `kd/` の下:
 
 | パス | 中身 |
 |---|---|
-| `manifest.txt` | 全素材の一覧。1 行 `<size> <crc32 8 桁 hex> <パス>`（`manifest.txt` 自身は含まない）。照合はアプリ（`Assets`）が行う |
+| `manifest.txt` | 全素材（パスは `kd/` を除いた論理パス）の一覧。1 行 `<size> <crc32 8 桁 hex> <パス>`（`manifest.txt` 自身は含まない）。照合はアプリ（`Assets`）が行う |
 | `img/<機種>/<名前>.kds` | 絵。機種は `cores3` / `stopwatch`（大きさが違う）。名前は `web/assets/<名前>.png` と同じ |
-| `sfx/<名前>.wav` | 効果音。`web/audio/sfx_<名前>.ogg` から。声は `sfx/voice_<名前>.wav` |
+| `sfx/<名前>.kda` | 効果音（ADPCM。最後のブロックは 0 で埋め、見出しの総サンプル数が本当の長さ）。`web/audio/sfx_<名前>.ogg` から。声は `sfx/voice_<名前>.kda`。本体では起動時に PSRAM の PCM へ復号 |
 | `bgm/<名前>.kda` | BGM。`web/audio/bgm_<名前>.ogg` から（`bgm/dun_03_b.kda`・`bgm/mb_01.kda`・`bgm/boss.kda` …） |
 
 ### KDS1（絵）
@@ -27,10 +27,7 @@
 
 縮小は α で重みを付けた色（premultiplied）で行い、α < 128 を透明にする。不透明で偶然 `0xF81F` になる画素は `0xF81E` へずらす。
 
-### WAV（効果音・声）
-標準の 44 バイトの見出しの PCM。16kHz・モノラル・16bit。
-
-### KDA1（BGM）
+### KDA1（BGM・効果音）
 16kHz モノラル IMA-ADPCM。ブロック単位で途中から読める。32 バイトの見出し + 256 バイトのブロック × `blockCount`。
 
 | 位置 | 型 | 中身 |
@@ -45,11 +42,11 @@
 | 24 | u32 | 総サンプル数（`blockCount × 505`） |
 | 28 | u32 | 0 |
 
-ブロック `i` はファイルの `32 + i×256` から。ブロックの中身: `int16` 予測値（= そのブロックの先頭サンプルそのもの）・`u8` index・`u8` 0・252 バイトの 4bit（**下位の nibble が先**）= 計 505 サンプル。index は前のブロックの終わりから続けるが、見出しに持つので各ブロックは単独で復号できる。標準の IMA-ADPCM（ステップ表 89 個）。曲の終わりの 505 サンプル未満の端数は捨てる（ループがちょうどブロック境界になる）。1 秒 ≒ 7.9KB。符号・復号は `src/pure/Adpcm.h`（本体と道具で共有）と `tools/assets/adpcm.py`（Python 版）で、bit 単位で一致する。
+ブロック `i` はファイルの `32 + i×256` から。ブロックの中身: `int16` 予測値（= そのブロックの先頭サンプルそのもの）・`u8` index・`u8` 0・252 バイトの 4bit（**下位の nibble が先**）= 計 505 サンプル。index は前のブロックの終わりから続けるが、見出しに持つので各ブロックは単独で復号できる。標準の IMA-ADPCM（ステップ表 89 個）。BGM は曲の終わりの 505 サンプル未満の端数を捨てる（ループがちょうどブロック境界になる）。効果音は最後を 0 で埋め、総サンプル数（位置 24）が本当の長さ。1 秒 ≒ 7.9KB。符号・復号は `src/pure/Adpcm.h`（本体と道具で共有）と `tools/assets/adpcm.py`（Python 版）で、bit 単位で一致する。
 
 ### manifest と目録（CDIDX1）
 - `manifest.txt`: 上のとおり。ストリーミングでも SD でも本体でも同じ物を読む。
-- `out/data-index.txt`: ControlDeck の `data-index` と同じ形（`CDIDX1 count= bytes= rev= root=/apps/karaage/data last=manifest.txt` の次に `<size> <crc32> <パス>` をパスのバイト順で）。ControlDeck は素材の zip を取り込むと自分で作り直すので、これは SD への差分更新の手元の確認・照合用。`last=manifest.txt`（manifest を最後に置く）は ControlDeck 側の `apps.APPS` の `sd_last` に書く。
+- `out/data-index.txt`: ControlDeck の `data-index` と同じ形（`CDIDX1 count= bytes= rev= root=/apps/karaage/data last=manifest.txt` の次に `<size> <crc32> <パス>` をパスのバイト順で）。ControlDeck は素材の zip を取り込むと自分で作り直すので、これは SD への差分更新の手元の確認・照合用。`last=kd/manifest.txt`（manifest を最後に置く）は ControlDeck 側の `apps.APPS` の `sd_last` に書く。
 
 ## 2. 変換の道具 `tools/assets/`
 
@@ -72,7 +69,7 @@ tools/assets/test/run.sh                     # host 試験（ADPCM の C++ と P
 
 | 道 | 中身 |
 |---|---|
-| 本体 | 絵（`bg_*` 以外すべて）・効果音（声は除く）・`manifest.txt`。大きさは `build.py` が表示する |
+| 本体 | 絵（`bg_*` 以外すべて）・効果音（ADPCM。声は除く）・`manifest.txt`。大きさは `build.py` が表示する（CoreS3 0.83MB・StopWatch 1.06MB） |
 | SD（CoreS3） | 全部（`out/data/` を `/apps/karaage/data/` へそのまま） |
 | ストリーミング | 全部（ControlDeck の素材の置き場へ `out/data/` の木を zip で入れる） |
 
@@ -82,9 +79,9 @@ tools/assets/test/run.sh                     # host 試験（ADPCM の C++ と P
 
 | ファイル | 役目 |
 |---|---|
-| `Board.h` | 機種の違い（画面の大きさ・キーの有無・論理画面 320×240 の置き位置 `kOriginX/Y`・IMU の向きの補正 `imuToScreen`） |
+| `Board.h` | 機種の違い（画面の大きさ・キーの有無・論理画面 320×240 の置き位置 `kOriginX/Y`）。IMU の向きは setup() の `M5.Imu.setAxisOrder(...)`（StopWatch だけ。app-guide 2.1）。自分で式を持たない |
 | `Assets.h` | `begin()`・`loadImage("hero")`（PSRAM に置いて `Image{w,h,frames,pixels}` を返す。既定で pin）・`get(path, size, pin)`（LRU・予算 3MB）・`readAll`・`readRange`・`rec`（manifest）。照合に落ちたら本体の素材へ落ちる。統計 `crcErrors` `builtinFallbacks` `misses` |
-| `Audio.h` | `begin(assets, 設定)`・`preloadSfx()`・`playSfx("hit", important)`・`playBgm("dun_03_b")`・`stopBgm()`・`update()`（loop 毎）・`end()`（戻る前）・`setSettings`（BGM/効果音 0..10・消音）。BGM は先読み 8 秒。SD・本体はメインで補充、ストリーミングは別のタスク |
+| `Audio.h` | `begin(assets, 設定)`・`preloadSfx()`（ADPCM を PCM へ復号して PSRAM へ）・`playSfx("hit", important)`・`playBgm("dun_03_b")`・`stopBgm()`・`update()`（loop 毎）・`end()`（戻る前）・`setSettings`（BGM/効果音 0..10・消音）。BGM は先読み 8 秒。SD・本体はメインで補充、ストリーミングは別のタスク |
 | `Input.h` | 生の出来事の列（`TouchDown/Move/Up`・`KeyDown/Up/Short/Long`・`PowerClick`）。`poll()` を `M5.update()` の後に。タッチは `launcher::touchFix` 済みで画面の座標（論理画面へは `kOriginX/Y` を引く）。CoreS3 はキーを拾わない |
 | `Save.h` | NVS `karaage`。`load/store`（中身 2040 バイトまで・CRC・1 つ前の控え）・`loadSettings/storeSettings` |
 | `pure/` | `Adpcm.h`・`Formats.h`（Arduino に依らない。host 試験される） |
@@ -95,3 +92,9 @@ tools/assets/test/run.sh                     # host 試験（ADPCM の C++ と P
 - `Assets::get` が返した pointer は pin しない限り次の `get` で消えうる。画面が持ち続ける絵は `loadImage`（既定 pin）で。
 - 保存の中身は core が直列化する。2040 バイトを超えない。
 - 戻る操作は `Audio::end()`（または `M5.Speaker.stop()`）の後に `launcher::back()`。
+
+## 5. core/ と Release の包み
+
+- `core/`（純粋な C++）は両 env に含まれる（`platformio.ini` の `build_src_filter` と `-Icore`）。両 env の `build_flags` に `-ffp-contract=off`（元の JS と同じ浮動小数）。core の試験は `test/` の cmake（`cmake -S test -B build && cmake --build build && ctest`）。
+- `python3 tools/package.py [--build] [--board cores3|stopwatch]` が `dist/<版>/` に `karaage-launcher.bin`（StopWatch）・`karaage-cores3-launcher.bin`・`karaage-data.zip`（素材・決定的）・`manifest.json`（ControlDeck の `apps.import_latest` の形。`data` に root `kd/`・files・bytes・sha256、アイコン 32×32 と色つき）を作る。2 機種を続けて包んでも互いに上書きしない（manifest は合成）。
+- ControlDeck 側に `karaage`（repo `souten-yd/KarageDungeon`・boards: stopwatch=`karaage-launcher.bin`・cores3=`karaage-cores3-launcher.bin`）を `apps.APPS` へ足す PR が別に要る。`catalogCrc` は付けない（`manifest.json`/`manifest.bin` の形ではないため）ので、版が変わるたびに素材を取り直す。
