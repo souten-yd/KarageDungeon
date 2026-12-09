@@ -1,4 +1,5 @@
 # 元の音声（213MB）はリポジトリに入れない。Release の web-audio.zip と ControlDeck の素材の置き場で配る
+web/audio
 web/audio/
 .pio/
 build/
