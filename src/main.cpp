@@ -7,6 +7,7 @@
 #include "Board.h"
 #include "Input.h"
 #include "Save.h"
+#include "VoicePlan.h"
 #include "Version.h"
 #include "Game.h"        // core/
 #include "App.h"         // ui/
@@ -60,10 +61,19 @@ class DeviceHost : public kdui::Host {
   }
   void push(int x, int y, int w, int h, const uint16_t *px) override { M5.Display.pushImage(g_ox + x, g_oy + y, w, h, px); }
   void sfx(const char *name) override { g_audio.playSfx(strncmp(name, "sfx_", 4) == 0 ? name + 4 : name); }
-  void voice(const char *name) override {   // 声は本体に無い（SD・ストリーミングにあれば鳴る）
+  void voice(const char *name) override {   // 声は本体に無い。場面の前に取っておいた物だけ鳴らす（無ければ鳴らさない・その場で取りに行かない）
     if (strncmp(name, "voice_", 6) != 0) return;
-    if (g_audio.loadSfx(name)) g_audio.playSfx(name, true);
+    g_audio.playSfx(name, true);
   }
+  // 声の取り置き（VoicePlan.h）: いつもの声＋いまの階の声。階の切り替えの間に別のタスクが取り、前の階の声は捨てる
+  void floorEntered(int floor) override { floorVoices_ = kdvoice::forFloor(floor); sendVoices(false); }
+  void jobKnown(int job) override { if (job != job_) { job_ = job; sendVoices(false); } }
+  void sendVoices(bool blocking) {
+    std::vector<std::string> v = kdvoice::always(job_);
+    v.insert(v.end(), floorVoices_.begin(), floorVoices_.end());
+    g_audio.setVoices(v, blocking);
+  }
+  void startVoices(int job) { job_ = job; sendVoices(true); }   // 起動の読み込み（取り終えるまで待つ）
   void bgm(const char *name) override { g_audio.playBgm(strncmp(name, "bgm_", 4) == 0 ? name + 4 : name); }
   void bgmStop() override { g_audio.stopBgm(); }
   void saveGame(const std::vector<uint8_t> &data) override { g_save.store(data.data(), data.size()); }
@@ -88,6 +98,8 @@ class DeviceHost : public kdui::Host {
 
  private:
   M5Canvas bg_;
+  int job_ = -1;
+  std::vector<std::string> floorVoices_;
   String bgName_;
   bool bgOk_ = false;
 };
@@ -140,6 +152,7 @@ void setup() {
 #else
   kdui::Board b = kdui::boardCoreS3();
 #endif
+  g_host.startVoices(g_game->hasSave ? g_game->save.job : 0);   // 声は場面の前に取る（app-guide 4.4）
   g_app = new kdui::App(b, g_host, *g_game, set);
   M5.Display.fillScreen(TFT_BLACK);
   g_app->start();

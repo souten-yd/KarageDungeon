@@ -41,6 +41,9 @@ class Host {
   virtual void bgmStop() = 0;
   virtual void saveGame(const std::vector<uint8_t>& data) = 0;
   virtual void applySettings(const Settings& s) = 0;               // 音量へ反映して保存
+  // 場面の前の合図（既定は何もしない）。声などを、遊びを止めずに取っておくため
+  virtual void floorEntered(int floor) { (void)floor; }              // 階に入った（FloorEntered）
+  virtual void jobKnown(int job) { (void)job; }                      // ジョブが決まった・続きから読んだ（Screen の出来事のとき）
   virtual void quit() = 0;                                         // ランチャーへ戻る（戻らない）
 };
 
