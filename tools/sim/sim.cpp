@@ -6,6 +6,7 @@
 //   shot 名前                                                          … <出力>/<名前>.png を書く
 //   act newgame N|continue|enter|move D|attack|wait|skill I|descend|stay … core へ直に Action
 //   floor N / gold N / hp N / mp N / give ID 個数 / lv N / unlock 階… / maxfloor N / near exit|boss|up|gate / face D / over|clear / save / calm（中ボス以外の敵を消す）/ town
+//   monkey 回数 種 … でたらめに押す
 //   行の頭に c: か s: を付けると、その機種（CoreS3 / StopWatch）のときだけ実行する
 //   open title|job N|town|menu|help N|map|bag|sell|skills|log|settings|shop N / potion / toast 文 / speech 話者 台詞
 #include <lgfx/v1/LGFXBase.hpp>
@@ -144,6 +145,17 @@ int main(int argc, char** argv) {
     else if (cmd == "over") { g.screen = kd::Screen::GameOver; g.gameoverReason = "全ての装備・金・アイテムを失った…(レベルと解放した階は保持。HPは全回復)"; app.debugOpen(Scr::GameOver); }
     else if (cmd == "clear") { g.screen = kd::Screen::Clear; app.debugOpen(Scr::Clear); }
     else if (cmd == "save") { g.hasSave = true; }
+    else if (cmd == "monkey") {   // でたらめに押す（落ちない・止まらないことの確かめ）
+      int n; unsigned seed; is >> n >> seed; srand(seed);
+      for (int i = 0; i < n; i++) {
+        int r = rand() % 100, x = rand() % host.b.w, y = rand() % host.b.h;
+        if (r < 70) { touch(InType::TouchDown, x, y); now += 50; app.tick(now); touch(InType::TouchUp, x, y); }
+        else if (r < 80) { touch(InType::TouchDown, x, y); settle(500); touch(InType::TouchUp, x, y); }
+        else if (r < 88) { touch(InType::TouchDown, x, y); now += 40; touch(InType::TouchMove, x + 40, y - 30); now += 40; touch(InType::TouchUp, x + 40, y - 30); }
+        else if (host.b.keys) { In e{rand() % 4 == 0 ? InType::KeyLong : InType::KeyShort, (uint8_t)(rand() % 2), 0, 0, now}; app.input(e); }
+        settle(40);
+      }
+    }
     else if (cmd == "calm") { auto& v = g.dun.enemies; for (size_t i = 0; i < v.size();) { if (!v[i].mini && v[i].kind != kd::EnemyKind::Boss) v.erase(v.begin() + i); else i++; } g.dun.ebullets.clear(); g.dun.warnings.clear(); }
     else if (cmd == "town") { g.screen = kd::Screen::Town; g.choice = kd::ChoiceKind::None; app.debugOpen(Scr::Town); settle(40); }
     else if (cmd == "potion") { app.debugOverlay(Over::Potion); }
