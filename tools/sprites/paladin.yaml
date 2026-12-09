@@ -1,0 +1,23 @@
+spritekiln: 1
+shadow: null
+camera: {pitch: 38, scale: 0.048, center: [0.1, 0.97, 0]}
+extends: humanoid
+name: paladin
+# 聖騎士: 金の鎧（胴・兜・盾）＋白い布（袖・腰布・脚）＋茶の靴・大きな槌。元の絵は web/assets/paladin.png
+brief: {summary: 金の鎧に白い布の聖騎士。盾と槌, must_keep: [金の鎧, 白い布, 盾, 槌], simplify: [紋章なし]}
+ramps:
+  white: ["#3a3446", "#8a84a0", "#c8c4d8", "#eeeaf4", "#ffffff"]
+  boot: ["#140c08", "#2f1d13", "#4d3120", "#6d4a2e", "#91683f"]
+materials:
+  cloth: {ramp: white}
+  steel: {ramp: gold, finish: metal, gamma: 0.8}
+  gold: {ramp: gold, finish: metal}
+  leather: {ramp: boot}
+  skin: {ramp: skin, gamma: 0.5}
+parts:
+  torso: {material: steel}
+remove: [use.sword]
+use:
+  - {kit: helmet, with: {crest: 0.06, opening: 0.34, brow: 0.27, low: 0.07, nasal: false}}
+  - {kit: hammer, as: hammer, at: wrist_R, with: {}}
+  - {kit: shield, at: wrist_L}
