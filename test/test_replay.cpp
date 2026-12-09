@@ -39,25 +39,25 @@ static std::string snap(const Game& g) {
     std::string es = "E"; bool first = true;
     for (auto& e : D.enemies) {
       if (e.dead) continue;
-      if (!first) es += ";"; first = false;
+      { if (!first) es += ";"; } first = false;
       es += std::string(e.id) + "," + num(e.tx) + "," + num(e.ty) + "," + num(e.hp) + "," + num(e.freezeT) + "," + num(e.fireCd) + "," + num(e.dirIdx) + "," +
             (e.mini ? (e.mbFight ? "fight" : "idle") : "-") + "," + (e.hasAtkCd ? num(e.atkCd) : "n") + "," + (e.chargeWarn.active ? "1" : "0");
     }
     t.push_back(es);
     std::string ds = "D"; first = true;
-    for (auto& d : D.drops) { if (d.got) continue; if (!first) ds += ";"; first = false; ds += num(d.tx) + "," + num(d.ty) + "," + itemName(d.item) + "," + num(d.amount) + "," + num(d.n); }
+    for (auto& d : D.drops) { if (d.got) continue; { if (!first) ds += ";"; } first = false; ds += num(d.tx) + "," + num(d.ty) + "," + itemName(d.item) + "," + num(d.amount) + "," + num(d.n); }
     t.push_back(ds);
     std::string cs = "C"; first = true;
-    for (auto& c : D.chests) { if (!first) cs += ";"; first = false; cs += num(c.tx) + "," + num(c.ty) + "," + (c.open ? "1" : "0") + "," + chestType(c.type); }
+    for (auto& c : D.chests) { { if (!first) cs += ";"; } first = false; cs += num(c.tx) + "," + num(c.ty) + "," + (c.open ? "1" : "0") + "," + chestType(c.type); }
     t.push_back(cs);
     std::string bs = "B"; first = true;
-    for (auto& b : D.ebullets) { if (!first) bs += ";"; first = false; bs += num(b.tx) + "," + num(b.ty) + "," + num(b.dx) + "," + num(b.dy) + "," + num(b.dmg); }
+    for (auto& b : D.ebullets) { { if (!first) bs += ";"; } first = false; bs += num(b.tx) + "," + num(b.ty) + "," + num(b.dx) + "," + num(b.dy) + "," + num(b.dmg); }
     t.push_back(bs);
     std::string ps = "P"; first = true;
-    for (auto& b : D.pbullets) { if (!first) ps += ";"; first = false; ps += num(b.tx) + "," + num(b.ty) + "," + num(b.dx) + "," + num(b.dy) + "," + ITEMS[b.weapon].id + "," + num(b.dist) + "," + num(b.boom); }
+    for (auto& b : D.pbullets) { { if (!first) ps += ";"; } first = false; ps += num(b.tx) + "," + num(b.ty) + "," + num(b.dx) + "," + num(b.dy) + "," + ITEMS[b.weapon].id + "," + num(b.dist) + "," + num(b.boom); }
     t.push_back(ps);
     std::string ts = "T"; first = true;
-    for (auto& b : D.traps) { if (!first) ts += ";"; first = false; ts += num(b.tx) + "," + num(b.ty) + "," + (b.kind == TrapKind::Spike ? "spike" : "teleport") + "," + (b.armed ? "1" : "0"); }
+    for (auto& b : D.traps) { { if (!first) ts += ";"; } first = false; ts += num(b.tx) + "," + num(b.ty) + "," + (b.kind == TrapKind::Spike ? "spike" : "teleport") + "," + (b.armed ? "1" : "0"); }
     t.push_back(ts);
     t.push_back(D.bossDead ? "1" : "0"); t.push_back(D.secretOpen ? "1" : "0"); t.push_back(D.trapDoorLocked ? "1" : "0");
     t.push_back(g.choice == ChoiceKind::Stairs ? "1" : "0"); t.push_back(g.choice == ChoiceKind::Gate ? "1" : "0");
@@ -92,7 +92,7 @@ int main(int argc, char** argv) {
     static const char* RING_IDS[] = {"r_atk","r_mag","r_def","r_spd"};
 
     Game g;
-    g.fixHealSync = false;   // 元の JS と同じ挙動で比べる
+    g.fixHealSync = false; g.fixOriginalBugs = false;   // 元の JS と同じ挙動で比べる
     g.init(runSeed, playSeed);
     g.step(Action::newGame(job));
     {

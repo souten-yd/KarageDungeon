@@ -1037,7 +1037,7 @@ struct Game::Impl {
     return true;
   }
   // 敵・召喚獣共通の 1 歩。敵なら e != nullptr（ハザードも踏む）。召喚獣は tx,ty,dirIdx を直接渡す。
-  bool stepTowardGeneric(int& etx, int& ety, int& edir, bool flying, bool mini, Enemy* en, int tx, int ty) {
+  bool stepTowardGeneric(int& etx, int& ety, int& edir, bool flying, bool mini, int tx, int ty) {
     int cands[8] = {0, 1, 2, 3, 4, 5, 6, 7};
     int key[8];
     for (int i = 0; i < 8; i++) key[i] = std::abs(DIRS[i][0] - (tx - etx)) + std::abs(DIRS[i][1] - (ty - ety));
@@ -1060,7 +1060,7 @@ struct Game::Impl {
   }
   void stepToward(Enemy& e, int tx, int ty, bool /*allowDiagCorner*/) {
     int fx0 = e.tx, fy0 = e.ty;
-    if (stepTowardGeneric(e.tx, e.ty, e.dirIdx, e.flying, e.mini, &e, tx, ty)) {
+    if (stepTowardGeneric(e.tx, e.ty, e.dirIdx, e.flying, e.mini, tx, ty)) {
       Event& ev2 = E(Ev::EnemyMoved); ev2.a = e.uid; ev2.b = fx0; ev2.c = fy0; ev2.d = e.tx; ev2.e = e.ty;
       enemyStepHazard(e);
     }
@@ -1344,7 +1344,7 @@ struct Game::Impl {
   // 召喚獣の移動（元は stepToward を共用。召喚獣はハザードの発火が元の版では壊れた動きになるため、穴だけ踏める・他は無視）
   void summonStep(SummonUnit& s, int tx, int ty) {
     int fx0 = s.tx, fy0 = s.ty;
-    if (!stepTowardGeneric(s.tx, s.ty, s.dirIdx, false, false, nullptr, tx, ty)) return;
+    if (!stepTowardGeneric(s.tx, s.ty, s.dirIdx, false, false, tx, ty)) return;
     { Event& v = E(Ev::SummonMoved); v.b = fx0; v.c = fy0; v.d = s.tx; v.e = s.ty; }
     if (M.grid[s.ty][s.tx] == T_PIT) {
       M.grid[s.ty][s.tx] = T_FLOOR;
@@ -1442,7 +1442,7 @@ struct Game::Impl {
         default: break;
       }
     } else sfx("sfx_atk_melee", 0.9f);
-    bool hitAny = false;
+    bool hitAny = false, flashHit = false;
     if (!w || w->wkind == WKind::None) {
       const int* v = DIRS[p.dirIdx];
       Enemy* e = enemyAt(p.tx + v[0], p.ty + v[1]);
@@ -1542,7 +1542,9 @@ struct Game::Impl {
       shake(6);
       sfx(hit2 ? "sfx_hit" : "sfx_swing", 1.0f);
       fx(FxKind::Burst, p.tx, p.ty, 14, 0, 0xFFFBE0);
+      flashHit = G.fixOriginalBugs && hit2;
     }
+    if (flashHit) hitAny = true;
     if (!hitAny) sfx("sfx_swing");
     fx(FxKind::Arc, p.tx, p.ty, p.dirIdx, hitAny ? 1 : 0);
     endPlayerTurn();
@@ -1609,7 +1611,7 @@ struct Game::Impl {
         shake(8); sfx("sfx_skill"); fx(FxKind::Holy, p.tx, p.ty, 1);
         beam(p.tx, p.ty, pxOf(p.tx), pxOf(p.ty) + 8, 12, 0xFFF8D0);
       } else if (i == 1) {
-        p.guardT = 1;
+        p.guardT = G.fixOriginalBugs ? 2 : 1;
         sfx("sfx_guard"); fx(FxKind::Guard, p.tx, p.ty);
         flt(pxOf(p.tx), pxOf(p.ty) - 24, "神聖の盾", 0x8AE8FF, 14);
       } else {
@@ -1692,7 +1694,7 @@ struct Game::Impl {
         shake(6);
         sfx("sfx_skill"); fx(FxKind::Arc, p.tx, p.ty, p.dirIdx, 1);
       } else if (i == 1) {
-        p.dashBonusT = 2;
+        p.dashBonusT = G.fixOriginalBugs ? 3 : 2;
         sfx("sfx_skill");
         fx(FxKind::Burst, p.tx, p.ty, 12, 0, 0xFF5A5A);
         flt(pxOf(p.tx), pxOf(p.ty) - 24, "無双乱舞!", 0xFF5A5A, 14);
@@ -1716,6 +1718,7 @@ struct Game::Impl {
     for (size_t i = 0; i < S.inv.size(); i++) if (S.inv[i].item == item) { idx = (int)i; break; }
     if (idx < 0 || S.inv[idx].n <= 0) { toast("所持していない"); return false; }
     const ItemDef& def = IT(item);
+    if (G.fixOriginalBugs && !def.hp && !def.mpRecover) { toast(std::string(def.name) + " は使えない"); return false; }
     Derived d = dS();
     if (def.hp) {
       if (S.hp >= d.hpMax) { toast("HPは満タン"); return false; }
@@ -1751,7 +1754,7 @@ struct Game::Impl {
     if (idx < 0 || idx >= (int)S.inv.size()) return;
     InvEntry& it = S.inv[idx];
     const ItemDef& def = IT(it.item);
-    int price = std::max(1, ifl((def.price ? def.price : 30) * 0.5 * it.n));
+    int price = std::max(1, ifl((def.price ? def.price : 30) * 0.5 * (G.fixOriginalBugs ? 1 : it.n)));
     S.gold += price;
     it.n--;
     if (it.n <= 0) S.inv.erase(S.inv.begin() + idx);
