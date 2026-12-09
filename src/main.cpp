@@ -66,8 +66,9 @@ class DeviceHost : public kdui::Host {
     g_audio.playSfx(name, true);
   }
   // 声の取り置き（VoicePlan.h）: いつもの声＋いまの階の声。階の切り替えの間に別のタスクが取り、前の階の声は捨てる
-  void floorEntered(int floor) override { floorVoices_ = kdvoice::forFloor(floor); sendVoices(false); }
-  void jobKnown(int job) override { if (job != job_) { job_ = job; sendVoices(false); } }
+  // SD のある機種（CoreS3）は SD が画面と同じバスなので、別のタスクから読まない（app-guide 4.3）。メインのタスクで待って取る（SD は速い）
+  void floorEntered(int floor) override { floorVoices_ = kdvoice::forFloor(floor); sendVoices(board::kHasSd); }
+  void jobKnown(int job) override { if (job != job_) { job_ = job; sendVoices(board::kHasSd); } }
   void sendVoices(bool blocking) {
     std::vector<std::string> v = kdvoice::always(job_);
     v.insert(v.end(), floorVoices_.begin(), floorVoices_.end());
