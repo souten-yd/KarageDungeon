@@ -249,9 +249,9 @@ void App::drawView() {
     if (en.kind == 2) {
       int sx = ppx_, sy = ppy_, cx = sx + T / 2, by = sy + T - 1; const int* v = kd::DIRS[pl.dirIdx & 7];
       if (showFace) { int fx = sxOf((float)(pl.tx + v[0])), fy = syOf((float)(pl.ty + v[1])); if (!pmove) c_.blend(fx + 2, fy + 2, T - 4, T - 4, GOLD, 41); }
-      Image im = img(kd::JOBS[g_.save.job].id);
       c_.blend(cx - T / 3, by - 2, T * 2 / 3, 3, BLACK, 90);
-      c_.image(im, pmove ? 1 : 0, cx - im.w / 2, by - im.h - (g_.playerFlying() ? 4 : 0), pl.faceX < 0, playerHitUntil_ ? TintDark : TintNone);
+      uint32_t at; int anim = playerAnim(at, pmove);
+      drawJob(g_.save.job, anim, pl.dirIdx & 7, at, cx, by - (g_.playerFlying() ? 4 : 0), playerHitUntil_ ? TintDark : TintNone);
       c_.arrow8(cx + v[0] * (T * 5 / 8), sy + T / 2 + v[1] * (T * 5 / 8), T / 5 > 4 ? T / 5 : 4, pl.dirIdx & 7, GOLD);
       if (pl.charging) c_.circle(cx, sy + T / 2, T / 2 + 2, 2, CYAN);
       if (pl.guardT > 0) c_.circle(cx, sy + T / 2, T / 2 + 4, 1, rgb(138, 232, 255));

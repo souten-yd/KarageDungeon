@@ -90,7 +90,7 @@ void App::draw() {
   if (c_.live()) c_.fill(c_.bx, c_.by, c_.bw, c_.bh, BG);
   switch (scr_) {
     case Scr::Title: drawTitle(); break;
-    case Scr::Job: drawJob(); break;
+    case Scr::Job: drawJobSelect(); break;
     case Scr::Town: drawTown(); break;
     case Scr::List: drawList(); break;
     case Scr::Dungeon: drawDungeon(); break;
@@ -210,6 +210,34 @@ Image App::itemIcon(int item) {
   return cd.im;
 }
 
+App::JobSprites& App::jobSprites(int job) {
+  if (job < 0 || job >= kd::JOB_COUNT) job = 0;
+  JobSprites& js = jobs_[job];
+  if (!js.tried) {
+    js.tried = true;
+    static const char* const an[3] = {"idle", "walk", "attack"};
+    std::string base = std::string("job_") + kd::JOBS[job].id;
+    const uint8_t* d = nullptr; size_t n = 0;
+    if (host_.blob((base + ".idx").c_str(), d, n) && js.set.parse(d, n))
+      for (int a = 0; a < 3; a++) js.im[a] = host_.image((base + "_" + an[a]).c_str());
+  }
+  return js;
+}
+void App::drawJob(int job, int anim, int dir8, uint32_t t, int footX, int footY, Tint tint) {
+  if (!c_.live()) return;
+  JobSprites& js = jobSprites(job);
+  if (!js.set.ok() || !js.im[anim].ok()) { c_.disc(footX, footY - T / 2, T / 3, GOLD); return; }   // 絵が無いときの代わり
+  kd::SpriteSet::Frame f = js.set.frame(anim, dir8, t);
+  const Image& im = js.im[anim];
+  c_.image(im, f.index, footX - im.w / 2, footY - js.set.footY(anim), f.flip, tint);
+}
+int App::playerAnim(uint32_t& t, bool moving) const {
+  if (attacking_) { t = now_ - attackT0_; return kd::SpriteSet::Attack; }
+  if (moving) { t = now_ - tweenT0_; return kd::SpriteSet::Walk; }
+  t = now_;
+  return kd::SpriteSet::Idle;
+}
+
 // ---------------- 状態の読み取り ----------------
 double App::hpNow() const { return g_.screen == kd::Screen::Dungeon ? g_.dun.player.hp : g_.save.hp; }
 double App::mpNow() const { return g_.screen == kd::Screen::Dungeon ? g_.dun.player.mp : g_.save.mp; }
@@ -248,6 +276,7 @@ void App::applySettings() { host_.applySettings(set_); layoutDungeon(); }
 
 // ---------------- core とのやりとり ----------------
 void App::act(const Action& a) {
+  if (a.type == kd::ActType::Attack || a.type == kd::ActType::Skill) { attacking_ = true; attackT0_ = now_; }
   std::vector<kd::Event> evs = g_.step(a);
   handle(evs);
   // 画面を core の状態に合わせる
@@ -321,7 +350,7 @@ void App::handle(const std::vector<kd::Event>& evs) {
   }
   if (moved) tweenT0_ = now_;
   else if (!tweens_.empty() && now_ - tweenT0_ >= tweenDur_) tweens_.clear();
-  animating_ = !tweens_.empty() || !floats_.empty() || !flashes_.empty() || hitUntil_ > now_ || playerHitUntil_ > now_ || screenFlashUntil_ > now_;
+  animating_ = attacking_ || !tweens_.empty() || !floats_.empty() || !flashes_.empty() || hitUntil_ > now_ || playerHitUntil_ > now_ || screenFlashUntil_ > now_;
 }
 
 void App::tick(uint32_t now) {
@@ -342,9 +371,21 @@ void App::tick(uint32_t now) {
   if (playerHitUntil_ && now >= playerHitUntil_) { playerHitUntil_ = 0; vdirty = true; }
   if (screenFlashUntil_ && now >= screenFlashUntil_) { screenFlashUntil_ = 0; vdirty = true; }
   if (aimUntil_ && now >= aimUntil_) { aimUntil_ = 0; aim_.clear(); vdirty = true; }
+  if (attacking_ && now - attackT0_ >= (uint32_t)jobSprites(g_.save.job).set.totalMs(kd::SpriteSet::Attack)) { attacking_ = false; vdirty = true; }
   bool was = animating_;
-  animating_ = !tweens_.empty() || !floats_.empty() || !flashes_.empty() || hitUntil_ || playerHitUntil_ || screenFlashUntil_;
+  animating_ = attacking_ || !tweens_.empty() || !floats_.empty() || !flashes_.empty() || hitUntil_ || playerHitUntil_ || screenFlashUntil_;
   if (scr_ == Scr::Dungeon && ((animating_ && now - lastAnimPaint_ >= 40) || vdirty || (was && !animating_))) invalidate(view_.x, view_.y, view_.w, view_.h);
+  if ((scr_ == Scr::Dungeon || scr_ == Scr::Job) && over_ == Over::None && !animating_ && !dirty_) {
+    JobSprites& js = jobSprites(scr_ == Scr::Job ? jobSel_ : g_.save.job);
+    if (js.set.ok()) {
+      int f = js.set.frame(kd::SpriteSet::Idle, 2, now).index;
+      if (f != lastIdleFrame_) {
+        lastIdleFrame_ = f;
+        if (scr_ == Scr::Dungeon) { int w = js.set.w(kd::SpriteSet::Idle), h = js.set.h(kd::SpriteSet::Idle); invalidate(ppx_ + T / 2 - w / 2 - 2, ppy_ + T - h - 6, w + 4, h + 10); }
+        else if (b_.round) invalidate(0, 0, b_.w, 120); else invalidate(0, 0, b_.w, 49);
+      }
+    }
+  }
   if (toastUntil_ && now >= toastUntil_) { toastUntil_ = 0; toast_.clear(); invalidate(); }
   if (speechUntil_ && now >= speechUntil_) { speechUntil_ = 0; speech_.clear(); rebuild(); }
 }

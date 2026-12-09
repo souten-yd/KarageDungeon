@@ -1,0 +1,94 @@
+# キャラの向きと動きの見本（8 方向の待機・攻撃のコマ・歩き）
+act newgame 0
+wait 3200
+floor 34
+wait 3200
+calm
+face 0
+wait 40
+shot dir0-idle
+atk
+wait 120
+shot dir0-atk
+wait 800
+face 1
+wait 40
+shot dir1-idle
+atk
+wait 120
+shot dir1-atk
+wait 800
+face 2
+wait 40
+shot dir2-idle
+atk
+wait 120
+shot dir2-atk
+wait 800
+face 3
+wait 40
+shot dir3-idle
+atk
+wait 120
+shot dir3-atk
+wait 800
+face 4
+wait 40
+shot dir4-idle
+atk
+wait 120
+shot dir4-atk
+wait 800
+face 5
+wait 40
+shot dir5-idle
+atk
+wait 120
+shot dir5-atk
+wait 800
+face 6
+wait 40
+shot dir6-idle
+atk
+wait 120
+shot dir6-atk
+wait 800
+face 7
+wait 40
+shot dir7-idle
+atk
+wait 120
+shot dir7-atk
+wait 800
+job 1
+face 1
+wait 40
+shot job1-idle
+atk
+wait 120
+shot job1-atk
+wait 800
+job 2
+face 1
+wait 40
+shot job2-idle
+atk
+wait 120
+shot job2-atk
+wait 800
+job 3
+face 1
+wait 40
+shot job3-idle
+atk
+wait 120
+shot job3-atk
+wait 800
+job 4
+face 1
+wait 40
+shot job4-idle
+atk
+wait 120
+shot job4-atk
+wait 800

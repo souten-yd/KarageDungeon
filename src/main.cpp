@@ -59,6 +59,12 @@ class DeviceHost : public kdui::Host {
     bgOk_ = bg_.drawJpg(d, n, 0, 0);
     return bgOk_ ? (const uint16_t *)bg_.getBuffer() : nullptr;
   }
+  bool blob(const char *name, const uint8_t *&data, size_t &size) override {
+    uint32_t n = 0;
+    const uint8_t *d = g_assets.get((String("img/") + board::kName + "/" + name).c_str(), n, true);   // pin: ずっと持つ
+    data = d; size = n;
+    return d != nullptr;
+  }
   void push(int x, int y, int w, int h, const uint16_t *px) override { M5.Display.pushImage(g_ox + x, g_oy + y, w, h, px); }
   void sfx(const char *name) override { g_audio.playSfx(strncmp(name, "sfx_", 4) == 0 ? name + 4 : name); }
   void voice(const char *name) override {   // 声は本体に無い。場面の前に取っておいた物だけ鳴らす（無ければ鳴らさない・その場で取りに行かない）

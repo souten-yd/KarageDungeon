@@ -70,6 +70,12 @@ struct SimHost : Host {
     bgName = n;
     return (const uint16_t*)bg.getBuffer();
   }
+  bool blob(const char* n, const uint8_t*& d, size_t& sz) override {
+    auto& v = files[std::string("blob:") + n];
+    if (v.empty()) v = readFile(root + "/img/" + name + "/" + n);
+    d = v.data(); sz = v.size();
+    return !v.empty();
+  }
   void push(int x, int y, int w, int h, const uint16_t* px) override { screen.pushImage(x, y, w, h, px); pushed += (uint64_t)w * h; pushes++; }
   void sfx(const char* n) override { sounds.push_back(n); }
   void voice(const char* n) override { sounds.push_back(n); }
@@ -132,7 +138,7 @@ int main(int argc, char** argv) {
     else if (cmd == "give") { std::string id; int n; is >> id >> n; int it = kd::itemIndex(id.c_str()); if (it < 0) { fprintf(stderr, "%d: %s?\n", lineNo, id.c_str()); return 1; } kd::InvEntry e; e.item = it; e.n = n; g.save.inv.push_back(e); }
     else if (cmd == "equip") { std::string id; int slot; is >> slot >> id; g.save.equip[slot] = kd::itemIndex(id.c_str()); }
     else if (cmd == "unlock") { int f; while (is >> f) g.save.miniBossDefeated[f] = true; }
-    else if (cmd == "face") { int d; is >> d; g.step(kd::Action::face(d)); }
+    else if (cmd == "face") { int d; is >> d; g.step(kd::Action::face(d)); app.debugOpen(Scr::Dungeon); }
     else if (cmd == "near") {
       std::string what; is >> what; int tx = g.map.exit.x, ty = g.map.exit.y;
       if (what == "up" && g.map.upstairs.has) { tx = g.map.upstairs.x; ty = g.map.upstairs.y; }
@@ -145,6 +151,8 @@ int main(int argc, char** argv) {
     else if (cmd == "over") { g.screen = kd::Screen::GameOver; g.gameoverReason = "全ての装備・金・アイテムを失った…(レベルと解放した階は保持。HPは全回復)"; app.debugOpen(Scr::GameOver); }
     else if (cmd == "clear") { g.screen = kd::Screen::Clear; app.debugOpen(Scr::Clear); }
     else if (cmd == "save") { g.hasSave = true; }
+    else if (cmd == "atk") { app.debugAct(kd::Action::attack()); }   // 待たずに攻撃（動きの途中のコマを撮る）
+    else if (cmd == "job") { int j; is >> j; g.save.job = j; }
     else if (cmd == "monkey") {   // でたらめに押す（落ちない・止まらないことの確かめ）
       int n; unsigned seed; is >> n >> seed; srand(seed);
       for (int i = 0; i < n; i++) {

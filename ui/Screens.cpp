@@ -50,17 +50,17 @@ void App::drawTitle() {
 }
 
 // ---------------- ジョブ選択 ----------------
-void App::drawJob() {
+void App::drawJobSelect() {
   backdrop("bg_title", 185);
   const kd::JobDef& j = kd::JOBS[jobSel_];
   std::string st1 = fmt("HP%d MP%d 攻%d", (int)j.base.hp, (int)j.base.mp, (int)j.base.atk), st2 = fmt("魔%d 守%d 速", (int)j.base.mag, (int)j.base.def) + num1(j.base.spd);
   if (!b_.round) {
     for (int i = 0; i < 5; i++) {
-      button(Z_JOB + i, i * 64, 0, 64, 46, "", i == jobSel_ ? TSEL : TN, nullptr, nullptr, false);
-      Image im = img(kd::JOBS[i].id); c_.image(im, 0, i * 64 + 32 - im.w / 2, 30 - im.h);
-      c_.text(S, i * 64 + 32, 31, kd::JOBS[i].name, i == jobSel_ ? GOLD : INK, C);
+      button(Z_JOB + i, i * 64, 0, 64, 49, "", i == jobSel_ ? TSEL : TN, nullptr, nullptr, false);
+      drawJob(i, kd::SpriteSet::Idle, 2, i == jobSel_ ? now_ : 0, i * 64 + 32, 36);
+      c_.text(S, i * 64 + 32, 36, kd::JOBS[i].name, i == jobSel_ ? GOLD : INK, C);
     }
-    panel(2, 48, 316, 148);
+    panel(2, 50, 316, 146);
     Image po = img((std::string("portrait_") + j.id).c_str()); c_.image(po, 0, 40 - po.w / 2, 86 - po.h / 2);
     c_.text(Lg, 80, 54, j.name, GOLD); c_.text(S, 80, 82, st1.c_str(), DIM); c_.text(S, 80, 95, st2.c_str(), DIM);
     auto ls = wrap(S, j.desc, 304);
@@ -77,7 +77,7 @@ void App::drawJob() {
   for (int i = 0; i < 5; i++) {
     float a = (-90 + (i - 2) * 27) * 0.0174533f; int x = (int)(cx + 178 * cosf(a)), y = (int)(cx + 178 * sinf(a));
     discBtn(Z_JOB + i, x, y, 36, i == jobSel_ ? TSEL : TN, 255, false);
-    Image im = img(kd::JOBS[i].id); c_.image(im, 0, x - im.w / 2, y + 20 - im.h);
+    drawJob(i, kd::SpriteSet::Idle, 2, i == jobSel_ ? now_ : 0, x, y + 22);
   }
   Image po = img((std::string("portrait_") + j.id).c_str()); c_.image(po, 0, 110 - po.w / 2, 190 - po.h / 2);
   c_.text(Lg, 180, 140, j.name, GOLD); c_.text(S, 180, 182, st1.c_str(), DIM); c_.text(S, 180, 202, st2.c_str(), DIM);
