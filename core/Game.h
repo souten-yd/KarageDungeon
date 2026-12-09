@@ -371,6 +371,9 @@ public:
   std::string gameoverReason;
   int32_t runSeed = 0;
 
+  // ---- 試験・ツール用 ----
+  std::vector<Event> debugEnterFloor(int floor);   // 町を飛ばして指定の階へ（突き合わせ試験が使う）
+
   // ---- 補助 ----
   Derived derived() const;     // dStats()
   static int xpNeed(int lv);

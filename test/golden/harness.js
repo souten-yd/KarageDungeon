@@ -77,5 +77,6 @@ function load(opts) {
   `, ctx);
   return ctx;
 }
+function reseed(ctx, seed) { ctx.Math.random = mulberry(seed >>> 0); }
 function run(ctx, code) { return vm.runInContext(code, ctx); }
-module.exports = { load, run, mulberry };
+module.exports = { load, run, mulberry, reseed };
