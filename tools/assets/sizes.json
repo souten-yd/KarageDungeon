@@ -1,0 +1,18 @@
+{
+  "_説明": "素材の出力の大きさの表（仮の値。画面の設計者が決めたら書き換えて build.py を流し直す）。単位は px。rules は上から順に最初に合った 1 つを使う（名前は fnmatch）。overrides は名前そのままが先。各項目: cores3 / stopwatch = [幅, 高さ]、method = area|nearest|bilinear|bicubic|lanczos（縮小は area が汚れにくい・拡大は bicubic）、builtin = 本体（像）へ埋め込むか（既定 true。false は SD かストリーミングだけ）、skip = true で出さない。",
+  "overrides": {},
+  "rules": [
+    {"match": "bg_*",          "cores3": [320, 180], "stopwatch": [466, 262], "method": "area",    "builtin": false},
+    {"match": "tile_*",        "cores3": [24, 24],   "stopwatch": [32, 32],   "method": "bicubic"},
+    {"match": "ui_*",          "cores3": [32, 32],   "stopwatch": [32, 32],   "method": "area"},
+    {"match": "icon_*",        "cores3": [16, 16],   "stopwatch": [20, 20],   "method": "area"},
+    {"match": "mb_*",          "cores3": [48, 48],   "stopwatch": [64, 64],   "method": "area"},
+    {"match": "boss_*",        "cores3": [48, 48],   "stopwatch": [64, 64],   "method": "area"},
+    {"match": "hero*",         "cores3": [32, 32],   "stopwatch": [40, 40],   "method": "area"},
+    {"match": "chest",         "cores3": [24, 24],   "stopwatch": [32, 32],   "method": "area"},
+    {"match": "stairs",        "cores3": [24, 24],   "stopwatch": [32, 32],   "method": "area"},
+    {"match": "gate",          "cores3": [32, 32],   "stopwatch": [40, 40],   "method": "area"},
+    {"match": "savepoint",     "cores3": [32, 32],   "stopwatch": [40, 40],   "method": "area"},
+    {"match": "*",             "cores3": [32, 32],   "stopwatch": [40, 40],   "method": "area"}
+  ]
+}
