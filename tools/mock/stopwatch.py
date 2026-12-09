@@ -293,7 +293,7 @@ def s_gate(F):
         disc(img, x, y, 40, tone); F.Sb.draw(img, x, y - 8, name, ink(tone), 'c')
     disc(img, C, 78, 40, 'n'); F.Sb.draw(img, C, 62, '地上', INK, 'c'); F.S.draw(img, C, 80, '(町)', DIM, 'c')
     F.Sb.draw(img, C, 128, 'ワープゲート', PURPLE, 'c'); F.S.draw(img, C, 152, '行き先', DIM, 'c'); F.L.draw(img, C, 172, '30F', GOLD, 'c'); F.M.draw(img, C, 212, 'ゴレムの石殿', INK, 'c')
-    pill(img, F, C, 272, 190, 56, 'ワープ', 'p', key='B'); pill(img, F, C, 334, 150, 46, '戻る', 'n', key='B', hold=True)
+    pill(img, F, C, 272, 190, 56, 'ワープ', 'p', key='B'); pill(img, F, C, 336, 150, 48, '戻る', 'n', key='B', hold=True)
     return img
 
 
@@ -345,8 +345,8 @@ def s_map(F):
     minimap(img, D.scene(), C - 168 + 78, C - 120 + 70, 6)
     ImageDraw.Draw(img).rectangle((C - 168, C - 120, C + 168, C + 120), outline=(50, 44, 30))
     for i, (lab, col) in enumerate((('自分', WHITE), ('降りる', CYAN), ('上る', GREEN), ('宝箱', ORANGE), ('敵', RED))):
-        x = 92 + i * 62 - (10 if i > 1 else 0) + (14 if i > 2 else 0); rect(img, x, 366, 10, 10, col); F.S.draw(img, x + 14, 362, lab, DIM)
-    pill(img, F, C, 410, 150, 46, '閉じる', 'n', key='B', hold=True)
+        x = (78, 136, 210, 268, 332)[i]; rect(img, x, 366, 10, 10, col); F.S.draw(img, x + 14, 362, lab, DIM)
+    pill(img, F, C, 410, 150, 48, '閉じる', 'n', key='B', hold=True)
     return img
 
 
@@ -356,7 +356,7 @@ def s_menu(F):
     radial(img, F, nodes, r=160, d=96)
     F.Sb.draw(img, C, 176, '勇者 Lv9', GOLD, 'c'); F.S.draw(img, C, 198, '攻32 魔6 守22', INK, 'c'); F.S.draw(img, C, 216, '34F ・ 132ターン', DIM, 'c')
     bar(img, C - 60, 238, 120, 8, 0.6, (126, 200, 255), (20, 30, 40))
-    pill(img, F, C, 272, 110, 40, '戻る', 'n', font=F.S, key='B', hold=True)
+    pill(img, F, C, 276, 120, 48, '戻る', 'n', font=F.S, key='B', hold=True)
     return img
 
 
