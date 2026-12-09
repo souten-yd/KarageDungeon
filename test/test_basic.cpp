@@ -31,7 +31,8 @@ int main(int argc, char** argv) {
     for (int i = 0; i < ITEM_COUNT; i++) { InvEntry e; e.item = i; e.n = 1 + i; s.inv.push_back(e); }
     s.mastery.push_back({3, 1.7}); s.summons.push_back({2, 7}); s.summons.push_back({0, 3});
     s.teleQueue.push_back({15, 4}); s.miniBossDefeated[30] = true; s.miniBossDefeated[90] = true;
-    for (int f = 1; f <= 100; f += 3) s.floorsVisited[f] = true; s.maxFloor = 88; s.eyeOpen = true; s.cleared = true;
+    for (int f = 1; f <= 100; f += 3) s.floorsVisited[f] = true;
+    s.maxFloor = 88; s.eyeOpen = true; s.cleared = true;
     s.equip[0] = 4; s.equip[2] = 36;
     auto bytes = serialize(s);
     CHECK(bytes.size() <= 2048); CHECK(bytes[0] == SAVE_VERSION);
@@ -59,8 +60,8 @@ int main(int argc, char** argv) {
     CHECK_EQ(g.save.gold, gold0 - 250, "inn");
     CHECK_EQ(g.save.hp, 120.0, "inn heal");
     int n0 = (int)g.save.inv.size(); (void)n0;
-    g.step(Action::sell(0)); // p_hp_s 3個: 60*0.5*3 = 90（元の挙動）
-    CHECK_EQ(g.save.gold, gold0 - 250 + 90, "sell");
+    g.step(Action::sell(0)); // 1 個売れば 1 個分（元の版は 3 個分の 90G だった）
+    CHECK_EQ(g.save.gold, gold0 - 250 + 30, "sell");
   }
   // 死亡 -> 町へ
   {
@@ -78,6 +79,40 @@ int main(int argc, char** argv) {
     g.step(Action::back());
     CHECK(g.screen == Screen::Town);
     CHECK(g.save.resBgmPending);
+  }
+
+  // ---- 元の不具合の修正（fixOriginalBugs）----
+  auto setup = [](Game& g, int job, bool fix) {
+    g.init(11, 22); g.fixOriginalBugs = fix; g.step(Action::newGame(job)); g.step(Action::enterDungeon());
+    Player& p = g.dun.player;
+    g.save.mp = p.mp = 500; g.save.hp = p.hp = 100000; g.save.stats.hp = 100000;
+    // 敵をすべて遠ざけ、1 体だけ隣に置く（攻撃力 100・追いかける）
+    for (auto& e : g.dun.enemies) { e.tx = 0; e.ty = 0; e.freezeT = 99; }
+    Enemy& e = g.dun.enemies[0];
+    for (int d = 0; d < 8; d += 2) if (g.map.isFloor(p.tx + DIRS[d][0], p.ty + DIRS[d][1])) { e.tx = p.tx + DIRS[d][0]; e.ty = p.ty + DIRS[d][1]; p.dirIdx = d; break; }
+    e.kind = EnemyKind::Chase; e.atk = 100; e.freezeT = 0; e.hp = e.hpMax = 100000;
+  };
+  for (int fix = 0; fix <= 1; fix++) {
+    // ① 神聖の盾: 次の敵ターンのダメージを 75% カット
+    { Game g; setup(g, 1, fix); double hp0 = g.dun.player.hp; g.step(Action::skill(1)); double lost = hp0 - g.dun.player.hp;
+      Game h; setup(h, 1, fix); double hp1 = h.dun.player.hp; h.step(Action::attack()); double lost2 = hp1 - h.dun.player.hp;
+      if (fix) CHECK_MSG(lost < lost2 * 0.5, "guard works"); else CHECK_MSG(lost == lost2, "guard original no effect"); }
+    // ② 無双乱舞: 2 ターン 2 マス移動
+    { Game g; setup(g, 4, fix); g.step(Action::skill(1)); CHECK_EQ(g.dun.player.dashBonusT, fix ? 2 : 1, "dash turns"); }
+    // ③ 売却: 1 個売れば 1 個分の価格
+    { Game g; g.init(1, 1); g.fixOriginalBugs = fix; g.step(Action::newGame(0)); int gold0 = g.save.gold; g.step(Action::sell(0));
+      CHECK_EQ(g.save.gold - gold0, fix ? 30 : 90, "sell price"); CHECK_EQ(g.save.inv[0].n, 2, "sell n"); }
+    // ④ 獣の鱗
+    { Game g; g.init(1, 1); g.fixOriginalBugs = fix; g.step(Action::newGame(0));
+      InvEntry e; e.item = itemIndex("s_mat"); e.n = 1; g.save.inv.push_back(e); int idx = (int)g.save.inv.size() - 1;
+      auto ev = g.step(Action::bagUse(idx)); bool toasted = false;
+      for (auto& x : ev) if (x.type == Ev::Toast && x.s.find("使えない") != std::string::npos) toasted = true;
+      CHECK_EQ((int)g.save.inv.size(), fix ? idx + 1 : idx, "scale kept"); CHECK_EQ(toasted, fix != 0, "scale toast"); }
+    // ⑤ 閃光弾: 当たったときは外れ音・外れの弧を出さない
+    { Game g; setup(g, 0, fix); g.save.equip[0] = itemIndex("w_flash");
+      auto ev = g.step(Action::attack()); int swing = 0, arcHit = -1;
+      for (auto& x : ev) { if (x.type == Ev::Sfx && x.s == "sfx_swing") swing++; if (x.type == Ev::Fx && x.a == (int)FxKind::Arc) arcHit = x.e; }
+      CHECK_EQ(swing, fix ? 0 : 1, "flash swing"); CHECK_EQ(arcHit, fix ? 1 : 0, "flash arc"); }
   }
   return finish("test_basic");
 }
