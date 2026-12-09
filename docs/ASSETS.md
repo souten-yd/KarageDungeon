@@ -30,6 +30,27 @@
 - 左向きは描くときに反転する（絵は持たない）。
 - 変換（`fit.py`）: 中身の外接の四角の長い辺を `sizes.json` の px に合わせる・歩きは同じ倍率・色に不透明度を掛けてから縮める（ふちが黒くにじまない）・α<128 を透明にする。不透明なのに偶然 `0xF81F` になる画素は `0xF81E` へずらす。
 
+### キャラの絵の束（`job_<job>_<動作>.kds` と `job_<job>.idx`）
+5 ジョブの体の絵（`hero`・`paladin`・`mage`・`summoner`・`unjob`）。SpriteKiln（骨格・3D の形を YAML で書いて CPU で描く道具）の出力が正本で、`assets/sprites/<job>/<board>/<job>.png|json`（atlas ＋ Aseprite 形式の JSON）と `portrait.png` に置く。YAML は `tools/sprites/<job>.yaml`、描き直しは `SPRITEKILN_PY=<venv の python> python3 tools/sprites/render_all.py`（`build.py` は SpriteKiln を要らない）。旧の AI の絵（`hero.kds`・`hero_walk` など）は機器の素材から外した（`sizes.json` の `"device": false`。`tools/mock` の見本だけが読む）。
+
+- **`job_<job>_idle.kds`・`_walk.kds`・`_attack.kds`**: KDS1。動作ごとに 1 つ（動作の中でコマの大きさは同じ。attack は剣で横に広く、idle・walk は狭いので、動作ごとに切る＝1 ファイルにすると StopWatch の本体が 4MB を超えた）。コマの並びは 向き（s,se,e,ne,n）→ コマ。体の高さは CoreS3 約 35px・StopWatch 約 47px。右向き 5 方向だけを持ち、左向きは描くときに左右反転する。
+- **`job_<job>.idx`**: 索引 KDX1（リトルエンディアン・114 バイト）。ui は `ui/SpriteSet.h` で読む。
+
+| 位置 | 型 | 中身 |
+|---|---|---|
+| 0 | char[4] | `KDX1` |
+| 4 | u8 | 動作の数（3: idle・walk・attack の順） |
+| 5 | u8 | 向きの数（5: s,se,e,ne,n の順） |
+| 6 | u16 | 0 |
+| 8〜 | 動作ごと 24 バイト × 3 | u8 コマ数・u8 繰り返し（1=繰り返す・0=最後のコマで止まる）・u16 × 8 各コマの ms（使わない分は 0）・u16 幅・u16 高さ（その動作の kds と同じ）・u16 足もとの行 |
+| 80〜 | u16 × 15 | 開始コマ（動作 × 向き。その動作の kds の中の番号。向きごとにコマ数だけ続く） |
+
+- コマ数: idle 2・walk 4・attack 4（魔術師・召喚士は専用の attack 3）。描いたコマ（idle 6・walk 8・attack 8）から間引き、間引いた間の時間は残したコマの ms に足す（動作の長さは保つ）。
+- 足もと: 反転の軸と足の x はコマの中央。y は「コマの上端から足もとの行」（止まりの足の裏。動作ごとに値が違う）。攻撃で前へ踏み込むと、足はその行より下へはみ出る。描くときは足もとをマスの下端の中央へ合わせる。
+- **向き**: core の `dirIdx`（`core/Game.h` の `DIRS`: 0=→ 1=↘ 2=↓ 3=↙ 4=← 5=↖ 6=↑ 7=↗）→ 絵の向き: →=e・↘=se・↓=s・↑=n・↗=ne、↙=se 反転・←=e 反転・↖=ne 反転。対応は `ui/SpriteSet.h` の 1 か所だけ。`frame(anim, dir8, t_ms)` が（その動作の kds のコマ番号, 反転するか）を返す。
+- 大きな絵（ジョブ選択）: `portrait_<job>.kds`（1 コマ。名前は従来のまま。s 向き・idle の 1 コマで、中身の長辺が CoreS3 64px・StopWatch 96px）。
+- 大きさ（`build.py` の出力）: 本体へ埋める絵は CoreS3 1.20MB・StopWatch 2.19MB。
+
 ### KDA1（BGM・効果音）
 16kHz モノラル IMA-ADPCM。ブロック単位で途中から読める。32 バイトの見出し + 256 バイトのブロック × `blockCount`。
 
