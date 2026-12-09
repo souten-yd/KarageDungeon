@@ -57,12 +57,12 @@ class Input {
   void clear() { head_ = tail_ = 0; }
   uint32_t dropped = 0;   // 画面が読まずに溢れた数（診断）
 
-  // 傾き（画面の向きの加速度 [g]）。StopWatch は 90 度ずれた IMU を直す。取れなければ false
+  // 傾き（加速度 [g]。軸の補正は setup() の M5.Imu.setAxisOrder（StopWatch だけ。app-guide 2.1）で済んでいる）。取れなければ false
   bool tilt(float &sx, float &sy, float &sz) {
     if (!M5.Imu.isEnabled()) return false;
     M5.Imu.update();
     auto d = M5.Imu.getImuData();
-    board::imuToScreen(d.accel.x, d.accel.y, d.accel.z, sx, sy, sz);
+    sx = d.accel.x; sy = d.accel.y; sz = d.accel.z;
     return true;
   }
 

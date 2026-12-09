@@ -26,10 +26,12 @@ import kdfmt  # noqa: E402
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
 WEB = os.path.join(ROOT, "web")
 OUT = os.path.join(ROOT, "out")
-DATA = os.path.join(OUT, "data")
+DATA_ROOT = os.path.join(OUT, "data")     # 配布の木の根（SD の /apps/karaage/data/ にそのまま置く）
+PREFIX = "kd/"                            # 木の中の 1 段（ControlDeck の素材の包みは root の接頭辞が要る。ストリーミングも同じパス）
+DATA = os.path.join(DATA_ROOT, "kd")
 BOARDS = ["cores3", "stopwatch"]
 SD_ROOT = "/apps/karaage/data"
-ENC_VERSION = "1"   # 符号化の仕様を変えたら上げる（作り済みの .kda を作り直す）
+ENC_VERSION = "2"   # 符号化の仕様を変えたら上げる（作り済みの .kda を作り直す）
 RATE = 16000
 
 
@@ -152,10 +154,17 @@ def ensure_encoder():
         return None
 
 
-def one_sfx(name, src, dst):
-    kind = "sfx"
-    with open(dst, "wb") as f:
-        f.write(kdfmt.wav_bytes(ffmpeg_pcm(src), RATE))
+def one_sfx(name, src, dst, exe):
+    """効果音も KDA1（ADPCM。最後のブロックは 0 で埋める＝総サンプル数が本当の長さ）。本体では起動時に PSRAM へ PCM へ復号する"""
+    pcm = ffmpeg_pcm(src)
+    if exe:
+        with tempfile.NamedTemporaryFile(suffix=".raw", dir=OUT) as t:
+            t.write(pcm)
+            t.flush()
+            subprocess.run([exe, "enc", t.name, dst, str(RATE), "0", "pad"], check=True)
+    else:
+        with open(dst, "wb") as f:
+            f.write(adpcm.encode_kda(pcm, RATE, 0, pad=True))
 
 
 def one_bgm(name, src, dst, loop_sec, exe):
@@ -180,6 +189,9 @@ def build_audio(force, jobs):
     exe = ensure_encoder()
     for d in ["sfx", "bgm"]:
         os.makedirs(os.path.join(DATA, d), exist_ok=True)
+    for f in os.listdir(os.path.join(DATA, "sfx")):   # 旧形式（wav）の掃除
+        if f.endswith(".wav"):
+            os.remove(os.path.join(DATA, "sfx", f))
     work = []
     for f in sorted(os.listdir(src_dir)):
         if not f.endswith(".ogg"):
@@ -193,9 +205,9 @@ def build_audio(force, jobs):
                 work.append((one_bgm, (n, src, dst, loops.get(n, 0), exe), dst, ENC_VERSION + ":" + str(loops.get(n, 0))))
         else:   # sfx_* は sfx_ を外す。voice_* はそのまま（sfx/ に置く）
             n = stem[4:] if stem.startswith("sfx_") else stem
-            dst = os.path.join(DATA, "sfx", n + ".wav")
-            if force or not is_fresh(dst, src):
-                work.append((one_sfx, (n, src, dst), dst, None))
+            dst = os.path.join(DATA, "sfx", n + ".kda")
+            if force or not is_fresh(dst, src, ENC_VERSION):
+                work.append((one_sfx, (n, src, dst, exe), dst, ENC_VERSION))
 
     def run(w):
         w[0](*w[1])
@@ -221,12 +233,15 @@ def build_meta(sizes):
         for f in fn:
             if f.endswith(".stamp"):
                 pass
+    # manifest.txt（木の中 kd/manifest.txt）は接頭辞を除いた論理パスで書く（アプリは "img/cores3/hero.kds" のように呼ぶ）
     ents = [e for e in kdfmt.walk(DATA) if not e[0].endswith(".stamp") and e[0] != "manifest.txt"]
     with open(os.path.join(DATA, "manifest.txt"), "w", encoding="utf-8", newline="\n") as f:
         f.write(kdfmt.lines(ents))
     all_ents = [e for e in kdfmt.walk(DATA) if not e[0].endswith(".stamp")]
+    idx_ents = [(PREFIX + rel, size, crc) for rel, size, crc in all_ents]
+    idx_ents.sort(key=lambda e: e[0].encode("utf-8"))
     with open(os.path.join(OUT, "data-index.txt"), "w", encoding="utf-8", newline="\n") as f:
-        f.write(kdfmt.cdidx1(all_ents, SD_ROOT, "manifest.txt"))
+        f.write(kdfmt.cdidx1(idx_ents, SD_ROOT, PREFIX + "manifest.txt"))
     tot = sum(e[1] for e in all_ents)
     print("manifest: %d 件・SD/配布の全体 %.1fMB・目録 out/data-index.txt" % (len(all_ents), tot / 1e6))
     for board in BOARDS:
@@ -257,7 +272,7 @@ def write_builtin(board, ents, sizes):
             f.write("};\n")
         f.write("static const Entry kEntries[] = {\n")
         for rel, size, crc in sel:
-            f.write('  {"%s", %s, %d},\n' % (rel, cname(rel), size))
+            f.write('  {"%s%s", %s, %d},\n' % (PREFIX, rel, cname(rel), size))
         f.write("};\nconstexpr size_t kCount = %d;\nconstexpr uint32_t kTotalBytes = %d;\n}  // namespace kdgen\n" % (len(sel), total))
     img = sum(e[1] for e in sel if e[0].startswith("img/"))
     sfx = sum(e[1] for e in sel if e[0].startswith("sfx/"))

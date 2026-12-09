@@ -7,6 +7,7 @@
 #include "Input.h"
 #include "Save.h"
 #include "Version.h"
+#include "Game.h"   // core/
 #if APP_LAUNCHER
 #include "../shim/launcher_shim.h"
 #endif
@@ -30,6 +31,7 @@ uint32_t g_boot = 0, g_drawAt = 0;
 bool g_confirmed = false;
 uint32_t g_runs = 0;
 int g_imgOk = 0;
+int g_coreEvents = -1;   // core の動作確認（新規 → 1F の出来事の数）
 
 int X(int x) { return board::kOriginX + x; }
 int Y(int y) { return board::kOriginY + y; }
@@ -72,7 +74,7 @@ void draw() {
   text(4, 82, String("最後の効果音: ") + g_lastSfx.c_str() + "        ");
   String bgm = g_audio.bgmRunning() ? String(g_audio.bgmName().c_str()) + (g_audio.bgmViaTask() ? "(通信)" : "") : String("停止");
   text(4, 130, String("BGM: ") + bgm + " 先読み " + g_audio.ringFill() + "/" + Audio::kRingBlocks + " 途切れ " + g_audio.queueGaps + " 失敗 " + g_audio.readErrors + "      ");
-  text(4, 146, String("音量 BGM ") + st.bgm + " SFX " + st.sfx + (st.mute ? " 消音" : "      ") + "  起動 " + g_runs + "回  入力落ち " + g_input.dropped + "  ");
+  text(4, 146, String("音量 BGM ") + st.bgm + " SFX " + st.sfx + (st.mute ? " 消音" : "      ") + "  core " + g_coreEvents + "  起動 " + g_runs + "回  入力落ち " + g_input.dropped + "  ");
   text(4, 162, String("空き PSRAM ") + (heap_caps_get_free_size(MALLOC_CAP_SPIRAM) / 1024) + "KB 内部 " + (heap_caps_get_free_size(MALLOC_CAP_INTERNAL) / 1024) + "KB   ");
   (void)n;
   // 絵（種類ごとの大きさのまま並べる）
@@ -136,6 +138,9 @@ void setup() {
 #endif
   auto cfg = M5.config();
   M5.begin(cfg);
+#if defined(APP_BOARD_STOPWATCH)
+  M5.Imu.setAxisOrder(m5::IMU_Class::axis_y_pos, m5::IMU_Class::axis_x_neg, m5::IMU_Class::axis_z_pos);   // IMU の向きの補正（app-guide 2.1。StopWatch だけ）
+#endif
   M5.Display.fillScreen(TFT_BLACK);
   M5.Display.setFont(&fonts::lgfxJapanGothic_12);
   g_boot = millis();
@@ -149,14 +154,21 @@ void setup() {
   g_audio.preloadSfx(progress);
   for (size_t i = 0; i < kdgen::kCount; i++) {
     const char *p = kdgen::kEntries[i].path;
-    if (strncmp(p, "sfx/", 4) == 0 && strncmp(p, "sfx/voice_", 10) != 0) {
-      std::string n(p + 4);
+    if (strncmp(p, "kd/sfx/", 7) == 0 && strncmp(p, "kd/sfx/voice_", 13) != 0) {
+      std::string n(p + 7);
       g_sfxNames.push_back(n.substr(0, n.size() - 4));
     }
   }
   for (size_t i = 0; i < sizeof(kSprites) / sizeof(kSprites[0]); i++) {
     g_sprites[i] = g_assets.loadImage(kSprites[i]);
     g_imgOk += g_sprites[i].ok();
+  }
+  {
+    kd::Game *game = new kd::Game();
+    game->init(1, 1);
+    game->step(kd::Action::newGame(0));
+    g_coreEvents = (int)game->step(kd::Action::enterDungeon()).size();
+    delete game;
   }
   // 起動の回数（保存の試験: 2 バイト）
   uint16_t runs = 0;

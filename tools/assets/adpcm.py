@@ -72,20 +72,25 @@ def decode_block(blk):
     return out
 
 
-def kda_header(rate, blocks, loop_start):
-    return b"KDA1" + struct.pack("<IIHHIIII", rate, blocks, BLOCK_BYTES, SAMPLES_PER_BLOCK, loop_start, blocks, blocks * SAMPLES_PER_BLOCK, 0)
+def kda_header(rate, blocks, loop_start, total=None):
+    return b"KDA1" + struct.pack("<IIHHIIII", rate, blocks, BLOCK_BYTES, SAMPLES_PER_BLOCK, loop_start, blocks,
+                                 blocks * SAMPLES_PER_BLOCK if total is None else total, 0)
 
 
-def encode_kda(pcm_s16le, rate=16000, loop_start=0):
-    """pcm: s16le の bytes。505 サンプル未満の端数は捨てる。KDA1 のファイル全体を返す"""
+def encode_kda(pcm_s16le, rate=16000, loop_start=0, pad=False):
+    """pcm: s16le の bytes。pad=False（BGM）: 505 サンプル未満の端数は捨てる。pad=True（効果音）: 0 で最後のブロックまで埋め、
+    見出しの総サンプル数は本当の数。KDA1 のファイル全体を返す"""
     a = array.array("h")
     a.frombytes(pcm_s16le[: len(pcm_s16le) // 2 * 2])
+    real = len(a)
+    if pad and real % SAMPLES_PER_BLOCK:
+        a.extend([0] * (SAMPLES_PER_BLOCK - real % SAMPLES_PER_BLOCK))
     blocks = len(a) // SAMPLES_PER_BLOCK
     if blocks == 0:
         raise ValueError("短すぎる")
     if loop_start >= blocks:
         loop_start = 0
-    out = bytearray(kda_header(rate, blocks, loop_start))
+    out = bytearray(kda_header(rate, blocks, loop_start, real if pad else None))
     idx = 0
     for b in range(blocks):
         blk, idx = encode_block(a[b * SAMPLES_PER_BLOCK:(b + 1) * SAMPLES_PER_BLOCK], idx)

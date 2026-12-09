@@ -24,6 +24,9 @@ struct Image {
   const uint16_t *frame(int i) const { return pixels + (size_t)w * h * (i < frames ? i : frames - 1); }
 };
 
+// 木の中の 1 段（tools/assets/build.py の PREFIX と同じ）。画面・音は論理パス（"img/cores3/hero.kds"）で呼び、ここで足す
+constexpr const char *kRoot = "kd/";
+
 class Assets {
  public:
   struct Rec { uint32_t size = 0, crc = 0; };
@@ -47,9 +50,11 @@ class Assets {
   static String imagePath(const char *name) { return String("img/") + board::kName + "/" + name + ".kds"; }
 
   // 大きさの分だけ読む（部分読み。BGM のストリーミング用）。manifest の照合はしない（全体を読まないため）
+  static String full(const char *path) { return String(kRoot) + path; }
+
   bool readRange(const char *path, uint32_t off, void *out, size_t n) {
     Lock l(io_);
-    return launcher::assets::read(path, off, out, n);
+    return launcher::assets::read(full(path).c_str(), off, out, n);
   }
 
   // 全体を読んで manifest で照合し、PSRAM に置く（呼び出し側が heap_caps_free で解放する）。照合に落ちたら本体の素材へ落ちる。失敗は null
@@ -59,14 +64,14 @@ class Assets {
     bool got = false;
     {
       Lock l(io_);
-      got = launcher::assets::size(path, n);
+      got = launcher::assets::size(full(path).c_str(), n);
     }
     uint8_t *buf = nullptr;
     if (got && n && (!r || r->size == n)) {
       buf = (uint8_t *)heap_caps_malloc(n, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
       if (buf) {
         Lock l(io_);
-        got = launcher::assets::read(path, 0, buf, n);
+        got = launcher::assets::read(full(path).c_str(), 0, buf, n);
       }
     } else got = false;
     reads++;
@@ -74,7 +79,7 @@ class Assets {
     if (buf) { heap_caps_free(buf); if (got) crcErrors++; }
     // 本体へ落ちる
     for (size_t i = 0; i < kdgen::kCount; i++) {
-      if (strcmp(kdgen::kEntries[i].path, path) != 0) continue;
+      if (full(path) != kdgen::kEntries[i].path) continue;
       const auto &e = kdgen::kEntries[i];
       uint8_t *b = (uint8_t *)heap_caps_malloc(e.size, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
       if (!b) return nullptr;
@@ -142,9 +147,9 @@ class Assets {
     uint8_t *d = nullptr;
     {
       Lock l(io_);
-      if (!launcher::assets::size("manifest.txt", n) || n == 0 || n > 256 * 1024) return;
+      if (!launcher::assets::size("kd/manifest.txt", n) || n == 0 || n > 256 * 1024) return;
       d = (uint8_t *)heap_caps_malloc(n + 1, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
-      if (!d || !launcher::assets::read("manifest.txt", 0, d, n)) { if (d) heap_caps_free(d); return; }
+      if (!d || !launcher::assets::read("kd/manifest.txt", 0, d, n)) { if (d) heap_caps_free(d); return; }
     }
     d[n] = 0;
     char *p = (char *)d;
