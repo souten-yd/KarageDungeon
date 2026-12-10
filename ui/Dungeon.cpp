@@ -252,7 +252,6 @@ void App::drawView() {
       c_.blend(cx - T / 3, by - 2, T * 2 / 3, 3, BLACK, 90);
       uint32_t at; int anim = playerAnim(at, pmove);
       drawJob(g_.save.job, anim, pl.dirIdx & 7, at, cx, by - (g_.playerFlying() ? 4 : 0), playerHitUntil_ ? TintDark : TintNone);
-      c_.arrow8(cx + v[0] * (T * 5 / 8), sy + T / 2 + v[1] * (T * 5 / 8), T / 5 > 4 ? T / 5 : 4, pl.dirIdx & 7, GOLD);
       if (pl.charging) c_.circle(cx, sy + T / 2, T / 2 + 2, 2, CYAN);
       if (pl.guardT > 0) c_.circle(cx, sy + T / 2, T / 2 + 4, 1, rgb(138, 232, 255));
       continue;
