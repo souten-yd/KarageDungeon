@@ -109,6 +109,7 @@ struct Save {
   std::vector<std::pair<int, double>> mastery;  // 勇者の武器習熟（武器の添字, 値）
   double magicXp = 0;
   std::vector<std::pair<int, int>> summons;     // 召喚獣（SUMMONS の添字, 段階）。追加順を保つ
+  int carrySummon = -1;                         // 連れて行く召喚獣（SUMMONS の添字・-1 は最初の 1 体）。fixOriginalBugs のときだけ効く
   bool bossDown = false, cleared = false, eyeOpen = false, resBgmPending = false;
   bool floorsVisited[101] = {};
   int maxFloor = 1;
@@ -118,7 +119,7 @@ struct Save {
   int summonStage(int idx) const;         // 0 = 未所持
 };
 constexpr int SAVE_MAX_BYTES = 2048;
-constexpr int SAVE_VERSION = 1;
+constexpr int SAVE_VERSION = 2;   // 1 は読める（carrySummon なし）
 std::vector<uint8_t> serialize(const Save& s);                       // 先頭 1 byte = 版。2KB 以下
 bool deserialize(const uint8_t* data, size_t len, Save& out);        // 不正なら false（out は変えない）
 inline bool deserialize(const std::vector<uint8_t>& v, Save& out) { return deserialize(v.data(), v.size(), out); }
@@ -219,7 +220,7 @@ enum class Ev : uint8_t {
   ScreenWarp,     // 画面の歪み x=秒
   EnemyMoved,     // a=uid, b,c=元, d,e=先
   PlayerMoved,    // b,c=元, d,e=先（突進・無双乱舞・階段の脇への到着を含む）
-  SummonMoved,    // b,c=元, d,e=先
+  SummonMoved,    // b,c=元, d,e=先, a=向き(dirIdx)
   SummonSpawned,  // a=SUMMONS 添字, b,c=マス, d=段階
   SummonGone,     // b,c=マス
   DamageEnemy,    // a=uid, b=ダメージ, c,d=マス
@@ -246,6 +247,8 @@ enum class Ev : uint8_t {
   Cleared,
   Bump,           // ぶつかった（ターンを消費しない）
   Gold,           // a=増減
+  SummonAttacked, // 召喚獣が攻撃した: a=対象 uid, b,c=召喚獣のマス, d,e=対象のマス
+  SummonHit,      // 召喚獣が敵に殴られた: a=ダメージ, b,c=召喚獣のマス（Float も出る）
 };
 enum class FxKind : uint8_t {
   Hit,        // b,c=マス
@@ -295,6 +298,7 @@ enum class ActType : uint8_t {
   BagUse,        // a=袋の添字。装備なら装着、薬なら使用（ターン外）
   BagSell,       // a=袋の添字（ターン外）
   Continue2,     // 倒れた/クリア画面から町へ
+  PickSummon,    // 町: a=連れて行く召喚獣（SUMMONS の添字。育てた物だけ）
   // --- ダンジョン ---
   Move,          // a=方向(0..7)
   Face,          // a=方向 向きだけ変える（ターン外）
@@ -320,6 +324,7 @@ struct Action {
   static Action quick(int slot) { return make(ActType::Quick, slot); }
   static Action bagUse(int inv) { return make(ActType::BagUse, inv); }
   static Action bagSell(int inv) { return make(ActType::BagSell, inv); }
+  static Action pickSummon(int idx) { return make(ActType::PickSummon, idx); }
   static Action back() { return make(ActType::Continue2); }
   static Action move(int dir) { return make(ActType::Move, dir); }
   static Action face(int dir) { return make(ActType::Face, dir); }
@@ -386,6 +391,7 @@ public:
   // 元の版には効かない不具合がある。true（既定）なら直す（薬・レベルアップの回復がダンジョン内で消える）。
   // 突き合わせ試験では false にして元の挙動に合わせる。
   bool fixHealSync = true;
+  // 召喚獣の動きも説明文どおりに直す: 雷鳥は 2 マス動く・鉄亀は叩いた敵を押し戻す・敵は主人公がとなりにいなければ召喚獣を殴る・連れて行く召喚獣を選べる。
   // 元の版の次の不具合も既定で直す（突き合わせ試験では false）: 神聖の盾が効かない・無双乱舞が 1 ターンしか効かない・
   // 売却の価格が全個数分なのに 1 個しか減らない・獣の鱗が使えず消える・閃光弾の余計な外れ音と弧。
   bool fixOriginalBugs = true;

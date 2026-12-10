@@ -1106,11 +1106,19 @@ struct Game::Impl {
     if (e.mini) {
       if (!e.mbFight) return;
       mbStageCheck(e);
+      if (G.fixOriginalBugs && p.hasSummon && dist > 1 && !e.chargeWarn.active && cheb(e.tx, e.ty, p.summon.tx, p.summon.ty) <= 1) { hitSummon(e, 1.2); return; }
       bossAct(e, dist);
       return;
     }
-    if (e.kind == EnemyKind::Boss) { bossAct(e, dist); return; }
+    if (e.kind == EnemyKind::Boss) {
+      if (G.fixOriginalBugs && p.hasSummon && dist > 1 && !e.chargeWarn.active && cheb(e.tx, e.ty, p.summon.tx, p.summon.ty) <= 1) { hitSummon(e, 1.2); return; }
+      bossAct(e, dist); return;
+    }
     if (e.chargeWarn.active) { executeCharge(e); return; }
+    if (G.fixOriginalBugs && p.hasSummon && dist > 1 && e.kind != EnemyKind::Shoot && cheb(e.tx, e.ty, p.summon.tx, p.summon.ty) <= 1) {
+      hitSummon(e, e.kind == EnemyKind::Flying ? 1.1 : 1);
+      return;
+    }
     if (e.kind == EnemyKind::Chase) {
       if (dist <= 1) { meleeEnemy(e, 1); return; }
       stepToward(e, p.tx, p.ty, false);
@@ -1293,7 +1301,11 @@ struct Game::Impl {
     Player& p = D.player;
     SummonUnit& s = p.summon;
     s.animT++;
-    if (cheb(s.tx, s.ty, p.tx, p.ty) > 2) { summonStep(s, p.tx, p.ty); return; }
+    if (cheb(s.tx, s.ty, p.tx, p.ty) > 2) {
+      summonStep(s, p.tx, p.ty);
+      if (G.fixOriginalBugs && s.ai == SummonAi::Dash) summonStep(s, p.tx, p.ty);  // 雷鳥は 2 マス動ける
+      return;
+    }
     Enemy* target = nullptr; int bd = 1000000000;
     for (auto& e : D.enemies) {
       if (e.dead) continue;
@@ -1306,29 +1318,35 @@ struct Game::Impl {
     if (target) {
       s.dirIdx = dirTo(s.tx, s.ty, target->tx, target->ty);
       if (s.ai == SummonAi::Melee || s.ai == SummonAi::Dash) {
-        if (bd > 1) summonStep(s, target->tx, target->ty);
-        else { damageEnemy(*target, std::max(1, ifl(atkPower - target->def * 0.3))); sfx("sfx_hit", 1.2f); }
+        if (bd > 1) {
+          summonStep(s, target->tx, target->ty);
+          bd = cheb(s.tx, s.ty, target->tx, target->ty);
+          if (G.fixOriginalBugs && s.ai == SummonAi::Dash) {
+            // 雷鳥: 1 歩目で隣に着いたらその番のうちに攻撃、まだ遠ければ 2 歩目まで動く
+            if (bd <= 1) summonStrike(s, *target, std::max(1, ifl(atkPower - target->def * 0.3)), 1.2f);
+            else summonStep(s, target->tx, target->ty);
+          }
+        } else summonStrike(s, *target, std::max(1, ifl(atkPower - target->def * 0.3)), 1.2f);
       } else if (s.ai == SummonAi::Shoot) {
         if (bd <= 5 && hasLOS(s.tx, s.ty, target->tx, target->ty)) {
+          summonAttacked(s, *target);
           damageEnemy(*target, std::max(1, ifl(atkPower - target->def * 0.3)));
           fx(FxKind::Fireball, target->tx, target->ty);
           sfx("sfx_hit", 1.1f);
         } else summonStep(s, target->tx, target->ty);
       } else if (s.ai == SummonAi::Wall) {
-        if (bd <= 1) { damageEnemy(*target, std::max(1, ifl(atkPower * 0.8 - target->def * 0.3))); fx(FxKind::Guard, s.tx, s.ty); }
+        if (bd <= 1) {
+          summonAttacked(s, *target);
+          damageEnemy(*target, std::max(1, ifl(atkPower * 0.8 - target->def * 0.3))); fx(FxKind::Guard, s.tx, s.ty);
+          if (G.fixOriginalBugs) pushBack(s, *target);
+        }
       } else if (s.ai == SummonAi::Stalk) {
-        if (bd <= 1) { damageEnemy(*target, std::max(1, ifl(atkPower * 1.3 - target->def * 0.3))); sfx("sfx_hit", 1.1f); }
+        if (bd <= 1) { summonStrike(s, *target, std::max(1, ifl(atkPower * 1.3 - target->def * 0.3)), 1.1f); }
         else summonStep(s, target->tx, target->ty);
       }
     }
     for (auto& b : D.ebullets) if (b.tx == s.tx && b.ty == s.ty) s.hp -= b.dmg;
-    if (s.hp <= 0) {
-      toast(std::string(SUMMONS[s.idx].name) + " が倒れた…");
-      { Event& v = E(Ev::SummonGone); v.b = s.tx; v.c = s.ty; }
-      fx(FxKind::Death, s.tx, s.ty, 0, 0, SUMMONS[s.idx].col);
-      p.hasSummon = false;
-      return;
-    }
+    if (s.hp <= 0) { summonDie(); return; }
     s.actT++;
     if (s.actT >= 20 && s.stage < 10) {
       s.actT = 0;
@@ -1342,6 +1360,44 @@ struct Game::Impl {
       sfx("sfx_levelup", 0.9f);
     }
   }
+  void summonDie() {
+    SummonUnit& s = D.player.summon;
+    toast(std::string(SUMMONS[s.idx].name) + " が倒れた…");
+    { Event& v = E(Ev::SummonGone); v.b = s.tx; v.c = s.ty; }
+    fx(FxKind::Death, s.tx, s.ty, 0, 0, SUMMONS[s.idx].col);
+    D.player.hasSummon = false;
+  }
+  void summonAttacked(SummonUnit& s, Enemy& t) {
+    Event& v = E(Ev::SummonAttacked); v.a = t.uid; v.b = s.tx; v.c = s.ty; v.d = t.tx; v.e = t.ty;
+  }
+  void summonStrike(SummonUnit& s, Enemy& t, int dmg, float rate) {
+    summonAttacked(s, t);
+    damageEnemy(t, dmg);
+    sfx("sfx_hit", rate);
+  }
+  // 鉄亀: 叩いた敵を召喚獣から遠ざかる向きに 1 マス押し戻す（空いた床だけ・中ボスとボスは押さない）
+  void pushBack(SummonUnit& s, Enemy& t) {
+    if (t.dead || t.mini || t.kind == EnemyKind::Boss) return;
+    int dx = sgn(t.tx - s.tx), dy = sgn(t.ty - s.ty);
+    int nx = t.tx + dx, ny = t.ty + dy;
+    if (!isFloor(nx, ny) || enemyAt(nx, ny) || (D.player.tx == nx && D.player.ty == ny) || (s.tx == nx && s.ty == ny)) return;
+    { Event& v = E(Ev::EnemyMoved); v.a = t.uid; v.b = t.tx; v.c = t.ty; v.d = nx; v.e = ny; }
+    t.tx = nx; t.ty = ny;
+    enemyStepHazard(t);
+  }
+  // 敵が召喚獣を殴る（fixOriginalBugs）
+  void hitSummon(Enemy& e, double mult) {
+    Player& p = D.player;
+    SummonUnit& s = p.summon;
+    e.dirIdx = dirTo(e.tx, e.ty, s.tx, s.ty);
+    int dmg = std::max(1, ifl(e.atk * mult));
+    s.hp -= dmg;
+    { Event& v = E(Ev::SummonHit); v.a = dmg; v.b = s.tx; v.c = s.ty; }
+    flt(pxOf(s.tx), pxOf(s.ty) - 16, "-" + std::to_string(dmg), 0xFF9A5A, 14);
+    fx(FxKind::Hit, s.tx, s.ty);
+    sfx("sfx_ehit", 1.0f);
+    if (s.hp <= 0) summonDie();
+  }
   void setSummonStage(int idx, int st) {
     for (auto& m : S.summons) if (m.first == idx) { m.second = st; return; }
     S.summons.push_back({idx, st});
@@ -1350,7 +1406,7 @@ struct Game::Impl {
   void summonStep(SummonUnit& s, int tx, int ty) {
     int fx0 = s.tx, fy0 = s.ty;
     if (!stepTowardGeneric(s.tx, s.ty, s.dirIdx, false, false, tx, ty)) return;
-    { Event& v = E(Ev::SummonMoved); v.b = fx0; v.c = fy0; v.d = s.tx; v.e = s.ty; }
+    { Event& v = E(Ev::SummonMoved); v.a = s.dirIdx; v.b = fx0; v.c = fy0; v.d = s.tx; v.e = s.ty; }
     if (M.grid[s.ty][s.tx] == T_PIT) {
       M.grid[s.ty][s.tx] = T_FLOOR;
       D.pitScar.push_back({s.tx, s.ty});
@@ -1664,6 +1720,7 @@ struct Game::Impl {
         if (p.hasSummon) { toast("すでに召喚済み"); p.mp += sk.mp; S.mp = p.mp; return; }
         if (S.summons.empty()) S.summons.push_back({0, 1});
         int sidx = S.summons[0].first, st = S.summons[0].second;
+        if (G.fixOriginalBugs && S.carrySummon >= 0 && S.summonStage(S.carrySummon) > 0) { sidx = S.carrySummon; st = S.summonStage(sidx); }
         const SummonDef& sdef = SUMMONS[sidx];
         double hpMul = SUM_STAGE_HP[st - 1], atkMul = SUM_STAGE_ATK[st - 1];
         int sx = p.tx, sy = p.ty;
@@ -1886,6 +1943,12 @@ struct Game::Impl {
         return;
       case ActType::Buy: if (G.screen == Screen::Town) buy(a.a, a.b); return;
       case ActType::Sell: if (G.screen == Screen::Town) sellInv(a.a); return;
+      case ActType::PickSummon:
+        if (G.screen == Screen::Town && a.a >= 0 && a.a < 5 && S.summonStage(a.a) > 0) {
+          S.carrySummon = a.a; saveNow(); sfx("sfx_click");
+          toast(std::string(SUMMONS[a.a].name) + " を連れて行く");
+        }
+        return;
       case ActType::Inn: if (G.screen == Screen::Town) inn(); return;
       case ActType::BagSell: if (G.screen == Screen::Town || inDungeon) sellInv(a.a); return;
       case ActType::BagUse: {

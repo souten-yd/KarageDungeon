@@ -49,6 +49,7 @@ std::vector<uint8_t> serialize(const Save& in) {
   uint32_t mb = 0;
   for (int f = 10; f <= 90; f += 10) if (s.miniBossDefeated[f]) mb |= 1u << (f / 10 - 1);
   w.u8(mb & 0xFF); w.u8(mb >> 8);
+  w.u8((uint32_t)(s.carrySummon + 1));
   uint16_t c = checksum(w.b.data(), w.b.size());
   w.u8(c & 0xFF); w.u8(c >> 8);
   return w.b;
@@ -59,7 +60,8 @@ bool deserialize(const uint8_t* data, size_t len, Save& out) {
   uint16_t c = checksum(data, len - 2);
   if (data[len - 2] != (c & 0xFF) || data[len - 1] != (c >> 8)) return false;
   Rd r(data, len - 2);
-  if (r.u8() != (uint32_t)SAVE_VERSION) return false;
+  uint32_t ver = r.u8();
+  if (ver != 1 && ver != (uint32_t)SAVE_VERSION) return false;
   Save s;
   uint32_t job = r.u8();
   if (job >= (uint32_t)JOB_COUNT) return false;
@@ -86,6 +88,7 @@ bool deserialize(const uint8_t* data, size_t len, Save& out) {
   for (uint32_t i = 0; i < n; i++) { TeleEntry t; t.floor = (int)r.u8(); t.enemy = (int)r.u8(); if (t.floor > 100 || t.enemy >= ENEMY_COUNT) return false; s.teleQueue.push_back(t); }
   uint32_t mb = r.u8(); mb |= r.u8() << 8;
   for (int f = 10; f <= 90; f += 10) s.miniBossDefeated[f] = (mb >> (f / 10 - 1)) & 1;
+  if (ver >= 2) { int c = (int)r.u8() - 1; if (c >= 5) return false; s.carrySummon = c; }
   if (!r.ok || r.i != len - 2) return false;
   if (s.lv < 1 || s.maxFloor < 1 || s.maxFloor > 100) return false;
   out = s;
