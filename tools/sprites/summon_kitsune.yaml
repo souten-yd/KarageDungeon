@@ -38,17 +38,17 @@ bones:
   ffoot_L: {parent: root, pos: "ffoot_L"}
   bfoot_L: {parent: root, pos: "bfoot_L"}
   t0: {parent: body, pos: [0, 0.02, -0.22]}
-  t1: {parent: body, pos: "[0.1*sin(tail), 0.0 + tail_lift*0.3, -0.44]"}
-  t2: {parent: body, pos: "[0.16*sin(tail-0.8), 0.04 + tail_lift*0.6, -0.64]"}
-  t3: {parent: body, pos: "[0.2*sin(tail-1.6), 0.12 + tail_lift, -0.8]"}
+  t1: {parent: body, pos: "[0.14 + 0.08*sin(tail), 0.0 + tail_lift*0.3, -0.4]"}
+  t2: {parent: body, pos: "[0.3 + 0.1*sin(tail-0.8), 0.06 + tail_lift*0.6, -0.54]"}
+  t3: {parent: body, pos: "[0.38 + 0.1*sin(tail-1.6), 0.16 + tail_lift, -0.66]"}
 parts:
   body:
     material: fur
     space: body
     blend: 0.07
     prims:
-      - ellipsoid: {c: [0, 0, 0], r: [0.16, 0.17, 0.3]}
-      - ellipsoid: {c: [0, 0.04, 0.2], r: [0.15, 0.16, 0.14]}
+      - ellipsoid: {c: [0, 0, 0], r: [0.2, 0.2, 0.3]}
+      - ellipsoid: {c: [0, 0.04, 0.2], r: [0.19, 0.19, 0.15]}
       - cone: {a: [0, 0.12, 0.2], b: [0, 0.26, 0.28], r: [0.1, 0.09]}
   head:
     material: fur
@@ -96,14 +96,14 @@ parts:
     material: fur
     blend: 0.05
     prims:
-      - ellipsoid: {c: {between: ["@t0", "@t1"], t: 0.5}, r: [0.12, 0.12, 0.14]}
-      - ellipsoid: {c: "@t1", r: [0.17, 0.17, 0.18]}
-      - ellipsoid: {c: "@t2", r: [0.2, 0.2, 0.2]}
-      - ellipsoid: {c: "@t3", r: [0.15, 0.2, 0.15]}
+      - ellipsoid: {c: {between: ["@t0", "@t1"], t: 0.5}, r: [0.18, 0.18, 0.2]}
+      - ellipsoid: {c: "@t1", r: [0.23, 0.23, 0.24]}
+      - ellipsoid: {c: "@t2", r: [0.26, 0.26, 0.25]}
+      - ellipsoid: {c: "@t3", r: [0.2, 0.24, 0.2]}
   tailtip:
     material: light
     prims:
-      - ellipsoid: {c: {at: t3, off: [0, 0.12, -0.03]}, r: [0.07, 0.1, 0.07]}
+      - ellipsoid: {c: {at: t3, off: [0, 0.12, -0.03]}, r: [0.12, 0.14, 0.12]}
 animations:
   idle:
     frames: 6

@@ -9,9 +9,9 @@ camera: {pitch: 38, scale: 0.040, center: [0.0, 0.3, 0]}
 # 鉄亀 カメ: 鉄の縁取りのある緑の甲羅の亀。四足・長めの首・短い尾。守る（頭と足を甲羅へ）・叩く
 brief: {summary: 鉄の甲羅の緑の亀, must_keep: [緑の甲羅, 鉄の縁と鋲, 緑の頭と足, 四足], simplify: []}
 ramps:
-  shell: ["#04140a", "#0e3818", "#226a28", "#3c9640", "#6cc060"]
+  shell: ["#04140a", "#0c3014", "#1c5c24", "#2e8434", "#52a850"]
   skin:  ["#1c2a08", "#4a6a14", "#7aa028", "#a8cc44", "#d8f088"]
-  iron:  ["#1a1c24", "#363a48", "#5a6070", "#8a90a0", "#c0c6d4"]
+  iron:  ["#2a2e3a", "#5a6070", "#9aa0b0", "#c8ceda", "#f4f6fc"]
   eye:   ["#100808", "#100808", "#fff8e0", "#fff8e0", "#fff8e0"]
 materials:
   shell: {ramp: shell}
@@ -31,7 +31,7 @@ channels:
   bfoot_L: [0.24, 0, -0.2]
 bones:
   body: {parent: root, pos: "[0, 0.22 + bob - 0.06*tuck, 0]", rot: "[lean, twist, 0]"}
-  head: {parent: body, pos: "[0, 0.04 + 0.04*neck, (0.3 + 0.24*neck)*(1 - 0.85*tuck)]", rot: "[head_pitch, 0, 0]", scale: "1.2 - 0.45*tuck"}
+  head: {parent: body, pos: "[0, 0.04 + 0.04*neck, (0.3 + 0.24*neck)*(1 - 0.85*tuck)]", rot: "[head_pitch, 0, 0]", scale: "1.5 - 0.6*tuck"}
   jawb: {parent: head, pos: [0, -0.05, 0.08], rot: "[jaw, 0, 0]"}
   fhip_L: {parent: body, pos: "[0.2 - 0.08*tuck, -0.08, 0.2]"}
   bhip_L: {parent: body, pos: "[0.2 - 0.08*tuck, -0.08, -0.2]"}
@@ -44,18 +44,18 @@ parts:
     space: body
     blend: 0.05
     prims:
-      - ellipsoid: {c: [0, 0.1, -0.02], r: [0.34, 0.2, 0.38]}
+      - ellipsoid: {c: [0, 0.1, -0.02], r: [0.3, 0.18, 0.34]}
   rim:
     material: iron
     space: body
     prims:
-      - torus: {c: [0, -0.01, -0.02], R: 0.36, r: 0.07}
-      - sphere: {c: [0.3, 0.02, 0.2], r: 0.075}
-      - sphere: {c: [-0.3, 0.02, 0.2], r: 0.075}
-      - sphere: {c: [0.3, 0.02, -0.24], r: 0.075}
-      - sphere: {c: [-0.3, 0.02, -0.24], r: 0.075}
-      - sphere: {c: [0, 0.02, 0.38], r: 0.075}
-      - sphere: {c: [0, 0.02, -0.42], r: 0.075}
+      - torus: {c: [0, -0.01, -0.02], R: 0.32, r: 0.08}
+      - sphere: {c: [0.27, 0.03, 0.18], r: 0.09}
+      - sphere: {c: [-0.27, 0.03, 0.18], r: 0.09}
+      - sphere: {c: [0.27, 0.03, -0.22], r: 0.09}
+      - sphere: {c: [-0.27, 0.03, -0.22], r: 0.09}
+      - sphere: {c: [0, 0.03, 0.34], r: 0.09}
+      - sphere: {c: [0, 0.03, -0.38], r: 0.09}
   plate:
     material: iron
     space: body
@@ -82,7 +82,7 @@ parts:
     material: eye
     space: head
     prims:
-      - sphere: {c: [0.1, 0.05, 0.1], r: 0.045}
+      - sphere: {c: [0.1, 0.05, 0.1], r: 0.065}
   foreleg_L:
     material: skin
     blend: 0.03
