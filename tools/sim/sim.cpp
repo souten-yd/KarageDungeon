@@ -21,6 +21,7 @@
 #include <vector>
 #include "App.h"
 #include "Formats.h"
+#include "Kds2.h"
 
 using namespace kdui;
 
@@ -54,7 +55,14 @@ struct SimHost : Host {
   void begin() { screen.setColorDepth(16); screen.createSprite(b.w, b.h); screen.fillScreen(0); screen.setSwapBytes(true); }
   Image image(const char* n) override {
     Image im; auto& d = files[n];
-    if (d.empty()) d = readFile(root + "/img/" + name + "/" + n + ".kds");
+    if (d.empty()) {
+      d = readFile(root + "/img/" + name + "/" + n + ".kds");
+      if (kd::isKds2(d.data(), d.size())) {   // 圧縮した絵は機器（Assets::get）と同じく RGB565 へ戻して持つ
+        std::vector<uint8_t> o(kd::kds2DecodedSize(d.data(), d.size()));
+        if (o.empty() || !kd::kds2Decode(d.data(), d.size(), o.data(), o.size())) o.clear();
+        d.swap(o);
+      }
+    }
     kd::KdsInfo k;
     if (d.empty() || !kd::parseKds(d.data(), d.size(), k)) { fprintf(stderr, "絵が無い: %s\n", n); return im; }
     im.w = k.w; im.h = k.h; im.frames = k.frames; im.pixels = (const uint16_t*)k.pixels;
