@@ -17,13 +17,13 @@ import sys
 sys.path.insert(0, sys.argv[1] + "/tools/assets")
 import sprites
 from kdfmt import kds_bytes
-for job in ("hero", "mage"):
+for job in ("hero", "mage", "summon_kame", "summon_hotori"):
     frames, idx, _ = sprites.bundle(job, "cores3")
     for a in sprites.ANIMS:
-        open("%s/job_%s_%s.kds" % (sys.argv[2], job, a), "wb").write(kds_bytes(frames[a]))
-    open("%s/job_%s.idx" % (sys.argv[2], job), "wb").write(idx)
+        open("%s/%s_%s.kds" % (sys.argv[2], sprites.stem(job), a), "wb").write(kds_bytes(frames[a]))
+    open("%s/%s.idx" % (sys.argv[2], sprites.stem(job)), "wb").write(idx)
 PY
-for j in hero mage; do "$tmp/sprite_set_test" "$tmp/job_$j.idx" "$tmp/job_${j}_idle.kds" "$tmp/job_${j}_walk.kds" "$tmp/job_${j}_attack.kds"; done
+for j in job_hero job_mage summon_kame summon_hotori; do "$tmp/sprite_set_test" "$tmp/$j.idx" "$tmp/${j}_idle.kds" "$tmp/${j}_walk.kds" "$tmp/${j}_attack.kds"; done
 # KDS2（圧縮した絵）: Python の符号器の画素と C++（src/pure/Kds2.h）の復号が一致するか
 g++ -std=c++17 -O2 -Wall -Wextra -o "$tmp/kds2_test" "$here/kds2_test.cpp"
 mkdir "$tmp/k2"
@@ -59,4 +59,6 @@ for b in ("cores3", "stopwatch"):
         put("%s_%s" % (n, b), fit.fit(n, b))
 PY
 "$tmp/kds2_test" "$tmp/k2"
+# 作ってある素材（build.py の出力）の KDS2 を全部復号できるか
+if [ -d "$root/out/data/kd/img" ]; then "$tmp/kds2_test" --all "$root/out/data/kd/img"; fi
 echo "合格"

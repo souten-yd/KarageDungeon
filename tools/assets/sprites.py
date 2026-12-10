@@ -15,11 +15,18 @@ from PIL import Image
 ROOT = pathlib.Path(__file__).resolve().parent.parent.parent
 SRC = ROOT / "assets" / "sprites"
 JOBS = ["hero", "paladin", "mage", "summoner", "unjob"]
+SUMMONS = ["summon_ken", "summon_ryu", "summon_kame", "summon_hotori", "summon_kitsune"]
+ALL = JOBS + SUMMONS
 STORED_DIRS = ["s", "se", "e", "ne", "n"]          # 絵に持つ向き。w・sw・nw は描くときに左右反転（SpriteSet.h）
 ANIMS = ["idle", "walk", "attack"]
 # 描いたコマ（6/8/8）から機器へ間引く（番号は SpriteKiln の出力の番号）。attack が 3 コマの職（魔術師・召喚士）は全部
-PICK = {"idle": {6: [0, 3]}, "walk": {8: [0, 2, 4, 6]}, "attack": {8: [1, 3, 4, 6], 3: [0, 1, 2]}}
+PICK = {"idle": {6: [0, 3]}, "walk": {8: [0, 2, 4, 6]}, "attack": {8: [1, 3, 4, 6], 5: [0, 1, 2, 3, 4], 4: [0, 1, 2, 3], 3: [0, 1, 2]}}
 ALPHA_MIN = 96
+
+
+def stem(name):
+    """機器の素材のファイル名の頭（ジョブ: job_<job>・召喚獣: summon_<id>）"""
+    return name if name.startswith("summon_") else "job_" + name
 
 
 def _load(job, board):
@@ -68,6 +75,17 @@ def bundle(job, board):
         info[a] = {"w": x1 - x0, "h": bot - top, "foot": foot, "frames": len(sel)}
     idx = b"KDX1" + struct.pack("<BBH", len(ANIMS), len(STORED_DIRS), 0) + recs + starts
     return out, idx, info
+
+
+def icon(name, board, px):
+    """召喚獣の一覧の小さな絵: 下向き（s）・idle の 1 コマを、中身の長辺が px になるよう縮める"""
+    c = _load(name, board)["idle_s_0"][0]
+    c = c.crop(_bbox(c))
+    k = px / max(c.size)
+    w, h = max(1, round(c.width * k)), max(1, round(c.height * k))
+    out = c.convert("RGBa").resize((w, h), Image.LANCZOS).convert("RGBA")
+    out.putalpha(out.getchannel("A").point(lambda a: 255 if a >= 128 else 0))
+    return out
 
 
 def portrait(job, board):
