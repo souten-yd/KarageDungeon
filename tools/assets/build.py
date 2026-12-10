@@ -110,17 +110,23 @@ def build_images(force):
             with open(dst + ".stamp", "w") as f:
                 f.write(stamp)
             n += 1
-    for board in BOARDS:   # キャラの体の絵の束（job_<job>_<動作>.kds・job_<job>.idx）
-        for job in sprites.JOBS:
-            stamp = json.dumps(["job", job, board, sprite_hash])
-            dst = os.path.join(DATA, "img", board, "job_%s.idx" % job)
-            want[board].update(["job_%s_%s.kds" % (job, a) for a in sprites.ANIMS] + ["job_%s.idx" % job])
+    for board in BOARDS:   # キャラの体の絵の束（<頭>_<動作>.kds・<頭>.idx。頭 = job_<job> / summon_<id>。召喚獣は一覧の小さな絵 summon_<id>_icon.kds も）
+        for job in sprites.ALL:
+            st = sprites.stem(job)
+            stamp = json.dumps(["job", job, board, sprite_hash, fit.SIZES["classes"]["icon"][board]])
+            dst = os.path.join(DATA, "img", board, st + ".idx")
+            want[board].update(["%s_%s.kds" % (st, a) for a in sprites.ANIMS] + [st + ".idx"])
+            if job in sprites.SUMMONS:
+                want[board].add(st + "_icon.kds")
             if not force and os.path.exists(dst) and os.path.exists(dst + ".stamp") and open(dst + ".stamp").read() == stamp:
                 continue
             frames, idx, info = sprites.bundle(job, board)
             for a in sprites.ANIMS:
-                with open(os.path.join(DATA, "img", board, "job_%s_%s.kds" % (job, a)), "wb") as f:
+                with open(os.path.join(DATA, "img", board, "%s_%s.kds" % (st, a)), "wb") as f:
                     f.write(kdfmt.kds_best(frames[a]))
+            if job in sprites.SUMMONS:
+                with open(os.path.join(DATA, "img", board, st + "_icon.kds"), "wb") as f:
+                    f.write(kdfmt.kds_best([sprites.icon(job, board, fit.SIZES["classes"]["icon"][board])]))
             with open(dst, "wb") as f:
                 f.write(idx)
             with open(dst + ".stamp", "w") as f:
@@ -232,7 +238,7 @@ def is_builtin(rel, sizes=None):
         return True
     if rel.startswith("img/"):
         name = os.path.splitext(os.path.basename(rel))[0]
-        if name.startswith("job_"):
+        if name.startswith("job_") or name.startswith("summon_"):
             return True
         return bool(fit.spec(name).get("builtin", True))
     return rel == "manifest.txt"

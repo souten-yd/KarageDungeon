@@ -2,6 +2,7 @@
 // 復号した画素が Python の符号器の画素と 1 つも違わないか・壊れた入力を拒むか・範囲外へ書かないかを見る。
 #include "../../../src/pure/Kds2.h"
 #include <dirent.h>
+#include <sys/stat.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string>
@@ -12,8 +13,36 @@ static std::vector<uint8_t> slurp(const std::string& p) {
   uint8_t b[4096]; size_t n; while ((n = fread(b, 1, sizeof b, f)) > 0) v.insert(v.end(), b, b + n); fclose(f); return v;
 }
 
+// --all <木>: 作った素材（out/data/kd/img）の KDS2 を全部復号できるか（コマの大きさが違う絵・大きな絵・タイル・召喚獣の束）
+static int walkAll(const std::string& dir, int& files, int& fails) {
+  DIR* dp = opendir(dir.c_str()); if (!dp) return 2;
+  for (dirent* e; (e = readdir(dp));) {
+    std::string nm = e->d_name; if (nm == "." || nm == "..") continue;
+    std::string p = dir + "/" + nm; struct stat st; if (stat(p.c_str(), &st) != 0) continue;
+    if (S_ISDIR(st.st_mode)) { walkAll(p, files, fails); continue; }
+    if (nm.size() < 5 || nm.substr(nm.size() - 4) != ".kds") continue;
+    auto d = slurp(p);
+    if (!kd::isKds2(d.data(), d.size())) continue;
+    files++;
+    size_t need = kd::kds2DecodedSize(d.data(), d.size());
+    std::vector<uint8_t> out(need + 8, 0xAA);
+    if (!need || !kd::kds2Decode(d.data(), d.size(), out.data(), need)) { printf("NG 復号 %s\n", p.c_str()); fails++; continue; }
+    for (int i = 0; i < 8; i++) if (out[need + i] != 0xAA) { printf("NG 範囲外 %s\n", p.c_str()); fails++; break; }
+    if (memcmp(out.data(), "KDS1", 4) != 0) { printf("NG 見出し %s\n", p.c_str()); fails++; }
+  }
+  closedir(dp);
+  return 0;
+}
+
 int main(int argc, char** argv) {
   if (argc < 2) return 2;
+  if (argc >= 3 && std::string(argv[1]) == "--all") {
+    int files = 0, fails = 0; walkAll(argv[2], files, fails);
+    if (!files) { puts("NG --all: KDS2 が無い"); return 1; }
+    if (fails) { printf("失敗 %d\n", fails); return 1; }
+    printf("kds2 全素材 合格（%d 件）\n", files);
+    return 0;
+  }
   std::string dir = argv[1];
   DIR* dp = opendir(dir.c_str()); if (!dp) return 2;
   int fails = 0, files = 0;

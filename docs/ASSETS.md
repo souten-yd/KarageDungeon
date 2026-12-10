@@ -64,6 +64,7 @@
 - コマ数: idle 2・walk 4・attack 4（魔術師・召喚士は専用の attack 3）。描いたコマ（idle 6・walk 8・attack 8）から間引き、間引いた間の時間は残したコマの ms に足す（動作の長さは保つ）。
 - 足もと: 反転の軸と足の x はコマの中央。y は「コマの上端から足もとの行」（止まりの足の裏。動作ごとに値が違う）。攻撃で前へ踏み込むと、足はその行より下へはみ出る。描くときは足もとをマスの下端の中央へ合わせる。
 - **向き**: core の `dirIdx`（`core/Game.h` の `DIRS`: 0=→ 1=↘ 2=↓ 3=↙ 4=← 5=↖ 6=↑ 7=↗）→ 絵の向き: →=e・↘=se・↓=s・↑=n・↗=ne、↙=se 反転・←=e 反転・↖=ne 反転。対応は `ui/SpriteSet.h` の 1 か所だけ。`frame(anim, dir8, t_ms)` が（その動作の kds のコマ番号, 反転するか）を返す。
+- **召喚獣 5 体**（`summon_ken`・`summon_ryu`・`summon_kame`・`summon_hotori`・`summon_kitsune`）も同じ形: `summon_<id>_idle.kds`・`_walk.kds`・`_attack.kds` と `summon_<id>.idx`（KDX1。`SpriteSet` でそのまま読める）。体の中身の長辺は CoreS3 28px・StopWatch 38px（`sizes.json` の summon）。コマ数は idle 2・walk 4・attack はケン 4・リュウ 5・カメ 5・ホトリ 5・キツネ 4（描いた数に近いまま）。町の召喚獣舎の一覧の小さな絵は **`summon_<id>_icon.kds`**（下向き idle の 1 コマ・長辺 24px／32px＝icon の大きさ）。旧の `summon_<id>.kds`（AI の絵）は機器の素材から外した（`"device": false`）。
 - 大きな絵（ジョブ選択）: `portrait_<job>.kds`（1 コマ。名前は従来のまま。s 向き・idle の 1 コマで、中身の長辺が CoreS3 64px・StopWatch 96px）。
 - 大きさ: 束の 3 つの kds も KDS2 で書く（上の数字は KDS2 のあと）。
 
