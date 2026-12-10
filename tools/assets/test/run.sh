@@ -36,7 +36,7 @@ out = sys.argv[2]
 def put(name, frames):
     r = kdfmt.kds2_encode(frames)
     px = r[1]
-    w, h = frames[0].size
+    w = max(f.width for f in frames); h = max(f.height for f in frames)   # 符号器は最大の枠へそろえる
     open("%s/%s.kds2" % (out, name), "wb").write(r[0])
     open("%s/%s.kds1" % (out, name), "wb").write(struct.pack("<4sHHHH", b"KDS1", w, h, len(frames), 0) + b"".join(struct.pack("<H", v) for v in px))
 rnd = random.Random(1)
@@ -50,10 +50,13 @@ put("noise_many", [noise(24, 24, 900, 0.0)])                        # 256 色超
 put("flat", [Image.new("RGBA", (40, 40), (10, 20, 30, 255))])       # 長い同色
 put("clear", [Image.new("RGBA", (70, 5), (0, 0, 0, 0))])            # 全部透明（66 を超える連なり）
 put("keycolour", [Image.new("RGBA", (3, 3), (255, 0, 255, 255))])   # 偶然 0xF81F になる色
+put("two_sizes", [noise(20, 18, 7, 0.4), noise(14, 22, 7, 0.4)])    # 止まりと歩きで大きさが違う 2 コマ（12/10 の不具合）
 for b in ("cores3", "stopwatch"):
     put("floor_" + b, fit.fit("tile_floor", b))
     fr, _, _ = sprites.bundle("hero", b)
     put("hero_attack_" + b, fr["attack"])
+    for n in ("bat", "fire_imp", "mb_ignis", "summon_ken"):             # 12/10 に復号できなかった実物
+        put("%s_%s" % (n, b), fit.fit(n, b))
 PY
 "$tmp/kds2_test" "$tmp/k2"
 echo "合格"

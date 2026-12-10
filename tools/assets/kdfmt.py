@@ -102,8 +102,27 @@ def _quantize(px):
     return [KEY if v == KEY else conv[next(it)] for v in px]
 
 
+def _aligned(frames):
+    """大きさが違うコマを、kds_bytes と同じく下端の中央をそろえた最大の枠へ置く（KDS1 と KDS2 で足もとの約束をそろえる）"""
+    from PIL import Image
+    cw = max(f.width for f in frames)
+    ch = max(f.height for f in frames)
+    out = []
+    for fr in frames:
+        if fr.size == (cw, ch):
+            out.append(fr.convert("RGBA"))
+            continue
+        canvas = Image.new("RGBA", (cw, ch), (0, 0, 0, 0))
+        canvas.paste(fr.convert("RGBA"), ((cw - fr.width) // 2, ch - fr.height))
+        out.append(canvas)
+    return out
+
+
 def kds2_encode(frames, quantize=True):
-    """→ (KDS2 のバイト列, 復号後の画素 [RGB565…]) 。256 色を超える絵は quantize=False なら None を返す"""
+    """→ (KDS2 のバイト列, 復号後の画素 [RGB565…]) 。256 色を超える絵は quantize=False なら None を返す
+    大きさが違うコマは最大の枠へそろえてから書く（2026-12-10: 見出しは 1 コマ目の大きさなのに画素はコマごとの大きさで並べ、
+    止まりと歩きの大きさが違う絵の約 4 割が機器で復号できなかった）"""
+    frames = _aligned(frames)
     w, h = frames[0].size
     px = _px565(frames)
     cols = sorted(set(v for v in px if v != KEY))
