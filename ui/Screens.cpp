@@ -131,15 +131,26 @@ void App::buildList() {
   switch (listKind_) {
     case ListKind::Shop: {
       listTitle_ = kd::TOWN_SHOPS[listShop_].name; listAction_ = "買う";
+      bool stable = false; int carry = carriedSummon();
       for (const kd::ShopEntry& se : g_.shopList(listShop_)) {
         Row r; r.ok = sv.gold >= se.price; r.rightCol = r.ok ? GOLD : RED; r.right = fmt("%dG", se.price);
         if (se.kind == kd::ShopEntry::Item) { const kd::ItemDef& it = kd::ITEMS[se.ref]; r.icon = noExt(it.img); r.name = it.name; r.desc = statLine(it) + " " + it.desc; listAction_ = "買って装備"; }
         else if (se.kind == kd::ShopEntry::Summon) {
-          const kd::SummonDef& sd = kd::SUMMONS[se.ref]; r.icon = noExt(sd.img); r.name = sd.name; r.desc = fmt("段階%d/10  ", se.stage) + sd.desc; listAction_ = "強化する";
+          const kd::SummonDef& sd = kd::SUMMONS[se.ref]; stable = true;
+          static const char* const tag[5] = {"", "【離れて撃つ】", "【敵を押し戻す】", "【1ターンに2マス】", ""};   // 動きの要点（SummonAi の順）
+          if (rows_.empty()) {   // 先頭の行: 連れて行く召喚獣（育てた物から選ぶ。押すたびに次へ）
+            Row c; int owned = 0; for (auto& pr : sv.summons) if (pr.second > 0) owned++;
+            c.ok = owned >= 2; c.rightCol = carry >= 0 ? GOLD : DIM; c.name = "連れて行く"; c.right = carry >= 0 ? kd::SUMMONS[carry].name : "まだいない";
+            c.icon = carry >= 0 ? std::string(kd::SUMMONS[carry].id) + "_icon" : std::string("icon_summonmat");
+            c.desc = owned >= 2 ? "育てた召喚獣から選ぶ。押すたびに次へ" : owned == 1 ? "ほかの召喚獣も育てると選べる" : "下の一覧から仲間にする";
+            rows_.push_back(c);
+          }
+          r.icon = std::string(sd.id) + "_icon"; r.name = std::string(se.ref == carry ? "◎" : "") + sd.name; r.desc = fmt("段階%d/10 ", se.stage) + tag[(int)sd.ai] + sd.desc;
           if (se.stage >= 10) { r.ok = false; r.right = "最大"; r.rightCol = DIM; }
         } else { r.icon = "icon_orb"; r.name = "見透かしメガネ"; r.desc = "各階の隠し部屋の壁が見える。倒れても残る"; if (se.owned) { r.ok = false; r.right = "獲得済"; r.rightCol = DIM; } }
         rows_.push_back(r);
       }
+      if (stable) listAction_ = sel_ == 0 ? "替える" : (sel_ - 1 < 5 && sv.summonStage(sel_ - 1) > 0 ? "強化する" : "仲間にする");
       break;
     }
     case ListKind::Sell: case ListKind::Bag:
@@ -186,7 +197,12 @@ void App::buildList() {
 void App::listDo() {
   if (rows_.empty() || sel_ >= (int)rows_.size()) return;
   switch (listKind_) {
-    case ListKind::Shop: act(Action::buy(listShop_, sel_)); break;
+    case ListKind::Shop:
+      if (listShop_ == 3) {   // 召喚獣舎: 先頭の行は「連れて行く」を次の育てた召喚獣へ
+        if (sel_ == 0) { int cur = carriedSummon(); for (int k = 1; k <= 5; k++) { int i = ((cur < 0 ? 0 : cur) + k) % 5; if (g_.save.summonStage(i) > 0 && i != cur) { act(Action::pickSummon(i)); break; } } }
+        else act(Action::buy(listShop_, sel_ - 1));
+      } else act(Action::buy(listShop_, sel_));
+      break;
     case ListKind::Sell: act(Action::sell(sel_)); break;
     case ListKind::Bag: if (!g_.save.inv.empty()) act(Action::bagUse(sel_)); break;
     case ListKind::Skills: if (sel_ == 3 && rows_[3].ok) { scr_ = Scr::Dungeon; act(Action::flight()); } break;
@@ -200,13 +216,13 @@ void App::listDo() {
   }
 }
 void App::drawList() {
-  if (zoning_ && (listKind_ == ListKind::Bag || listKind_ == ListKind::Skills)) buildList();   // 選んだ行で実行の名前が変わる
+  if (zoning_ && (listKind_ == ListKind::Bag || listKind_ == ListKind::Skills || (listKind_ == ListKind::Shop && listShop_ == 3))) buildList();   // 選んだ行で実行の名前が変わる
   const kd::Save& sv = g_.save;
   bool bag = listKind_ == ListKind::Bag, hasAct = !listAction_.empty();
   int cnt = (int)rows_.size();
   bool selOk = cnt > 0 && sel_ < cnt && rows_[sel_].ok && !(bag && sv.inv.empty()) && !(listKind_ == ListKind::Sell && sv.inv.empty());
   std::string actLabel = listAction_;
-  if (selOk && (listKind_ == ListKind::Shop || listKind_ == ListKind::Sell) && !b_.round) actLabel += " " + rows_[sel_].right;
+  if (selOk && (listKind_ == ListKind::Shop || listKind_ == ListKind::Sell) && !b_.round && listAction_ != "替える") actLabel += " " + rows_[sel_].right;
   Tone actTone = selOk ? listTone_ : TOFF;
   bool money = listKind_ == ListKind::Shop || listKind_ == ListKind::Sell || bag;
   if (!b_.round) {
@@ -294,7 +310,7 @@ void App::drawList() {
     pill(Z_SELL, cx, 404, 100, 48, sellArmed_ ? "本当に?" : "売る", sv.inv.empty() ? TOFF : sellArmed_ ? TWARN : TN, &S);
     pill(Z_OK, cx + 110, 396, 100, 48, listAction_ == "装備する" ? "装備" : listAction_.c_str(), actTone, &S, 1, false);
   } else if (hasAct) {
-    std::string a = listAction_ == "買って装備" ? "買う" : listAction_ == "強化する" ? "強化" : listAction_;
+    std::string a = listAction_ == "買って装備" ? "買う" : listAction_ == "強化する" ? "強化" : listAction_ == "仲間にする" ? "仲間に" : listAction_;
     pill(Z_BACK, cx - 62, 400, 112, 50, "戻る", TN, nullptr, 1, true); pill(Z_OK, cx + 62, 400, 112, 50, a.c_str(), actTone, nullptr, 1, false);
   } else pill(Z_BACK, cx, 404, 150, 50, "戻る", TN, nullptr, 1, true);
 }

@@ -159,6 +159,9 @@ int main(int argc, char** argv) {
     else if (cmd == "over") { g.screen = kd::Screen::GameOver; g.gameoverReason = "全ての装備・金・アイテムを失った…(レベルと解放した階は保持。HPは全回復)"; app.debugOpen(Scr::GameOver); }
     else if (cmd == "clear") { g.screen = kd::Screen::Clear; app.debugOpen(Scr::Clear); }
     else if (cmd == "save") { g.hasSave = true; }
+    else if (cmd == "summon") { int i, st; is >> i >> st; bool f = false; for (auto& pr : g.save.summons) if (pr.first == i) { pr.second = st; f = true; } if (!f) g.save.summons.push_back({i, st}); }   // 召喚獣 i を段階 st に
+    else if (cmd == "carry") { is >> g.save.carrySummon; }
+    else if (cmd == "sumatk") { app.debugSummonAttack(); }   // 召喚獣の攻撃の動きを始める（途中のコマを撮る）
     else if (cmd == "atk") { app.debugAct(kd::Action::attack()); }   // 待たずに攻撃（動きの途中のコマを撮る）
     else if (cmd == "job") { int j; is >> j; g.save.job = j; }
     else if (cmd == "monkey") {   // でたらめに押す（落ちない・止まらないことの確かめ）

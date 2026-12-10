@@ -210,26 +210,36 @@ Image App::itemIcon(int item) {
   return cd.im;
 }
 
+void App::loadBundle(JobSprites& js, const std::string& base) {
+  js.tried = true;
+  static const char* const an[3] = {"idle", "walk", "attack"};
+  const uint8_t* d = nullptr; size_t n = 0;
+  if (host_.blob((base + ".idx").c_str(), d, n) && js.set.parse(d, n))
+    for (int a = 0; a < 3; a++) js.im[a] = host_.image((base + "_" + an[a]).c_str());
+}
 App::JobSprites& App::jobSprites(int job) {
   if (job < 0 || job >= kd::JOB_COUNT) job = 0;
-  JobSprites& js = jobs_[job];
-  if (!js.tried) {
-    js.tried = true;
-    static const char* const an[3] = {"idle", "walk", "attack"};
-    std::string base = std::string("job_") + kd::JOBS[job].id;
-    const uint8_t* d = nullptr; size_t n = 0;
-    if (host_.blob((base + ".idx").c_str(), d, n) && js.set.parse(d, n))
-      for (int a = 0; a < 3; a++) js.im[a] = host_.image((base + "_" + an[a]).c_str());
-  }
-  return js;
+  if (!jobs_[job].tried) loadBundle(jobs_[job], std::string("job_") + kd::JOBS[job].id);
+  return jobs_[job];
 }
-void App::drawJob(int job, int anim, int dir8, uint32_t t, int footX, int footY, Tint tint) {
+App::JobSprites& App::summonSprites(int idx) {
+  if (idx < 0 || idx >= 5) idx = 0;
+  if (!summons_[idx].tried) loadBundle(summons_[idx], kd::SUMMONS[idx].id);   // id = "summon_ken" など
+  return summons_[idx];
+}
+void App::drawBundle(JobSprites& js, int anim, int dir8, uint32_t t, int footX, int footY, Tint tint) {
   if (!c_.live()) return;
-  JobSprites& js = jobSprites(job);
   if (!js.set.ok() || !js.im[anim].ok()) { c_.disc(footX, footY - T / 2, T / 3, GOLD); return; }   // 絵が無いときの代わり
   kd::SpriteSet::Frame f = js.set.frame(anim, dir8, t);
   const Image& im = js.im[anim];
   c_.image(im, f.index, footX - im.w / 2, footY - js.set.footY(anim), f.flip, tint);
+}
+void App::drawJob(int job, int anim, int dir8, uint32_t t, int footX, int footY, Tint tint) { drawBundle(jobSprites(job), anim, dir8, t, footX, footY, tint); }
+int App::carriedSummon() const {
+  const kd::Save& sv = g_.save;
+  if (sv.carrySummon >= 0 && sv.summonStage(sv.carrySummon) > 0) return sv.carrySummon;
+  for (auto& pr : sv.summons) if (pr.second > 0) return pr.first;
+  return -1;
 }
 int App::playerAnim(uint32_t& t, bool moving) const {
   if (attacking_) { t = now_ - attackT0_; return kd::SpriteSet::Attack; }
@@ -335,13 +345,16 @@ void App::handle(const std::vector<kd::Event>& evs) {
       case kd::Ev::PlayerMoved: case kd::Ev::EnemyMoved: case kd::Ev::SummonMoved: {
         int uid = e.type == kd::Ev::PlayerMoved ? -1 : e.type == kd::Ev::SummonMoved ? -2 : e.a;
         bool found = false;
-        for (auto& t : tweens_) if (t.uid == uid) { t.tx = e.d; t.ty = e.e; found = true; }
-        if (!found) tweens_.push_back({uid, e.b, e.c, e.d, e.e});
+        for (auto& t : tweens_) if (t.uid == uid) { if (!t.mid) { t.mid = true; t.mx = t.tx; t.my = t.ty; } t.tx = e.d; t.ty = e.e; found = true; }   // 同じ番の 2 歩目は途中のマスを通す
+        if (!found) { Tween t; t.uid = uid; t.fx = e.b; t.fy = e.c; t.tx = e.d; t.ty = e.e; tweens_.push_back(t); }
         moved = true;
         break;
       }
       case kd::Ev::DamageEnemy: hitUids_.push_back(e.a); hitUntil_ = now_ + 130; break;
       case kd::Ev::DamagePlayer: playerHitUntil_ = now_ + 130; break;
+      case kd::Ev::SummonAttacked: sumAttacking_ = true; sumAtkT0_ = now_; break;
+      case kd::Ev::SummonHit: sumHitUntil_ = now_ + 130; break;
+      case kd::Ev::SummonGone: case kd::Ev::SummonSpawned: sumAttacking_ = false; sumHitUntil_ = 0; break;
       case kd::Ev::Screen: host_.jobKnown(g_.save.job); break;
       case kd::Ev::FloorEntered: host_.floorEntered(e.a); memset(seen_, 0, sizeof seen_); tweens_.clear(); floats_.clear(); flashes_.clear(); aim_.clear(); moved = false; screenFlashUntil_ = 0; break;
       case kd::Ev::Save: host_.saveGame(kd::serialize(g_.save)); break;
@@ -350,7 +363,7 @@ void App::handle(const std::vector<kd::Event>& evs) {
   }
   if (moved) tweenT0_ = now_;
   else if (!tweens_.empty() && now_ - tweenT0_ >= tweenDur_) tweens_.clear();
-  animating_ = attacking_ || !tweens_.empty() || !floats_.empty() || !flashes_.empty() || hitUntil_ > now_ || playerHitUntil_ > now_ || screenFlashUntil_ > now_;
+  animating_ = attacking_ || sumAttacking_ || sumHitUntil_ > now_ || !tweens_.empty() || !floats_.empty() || !flashes_.empty() || hitUntil_ > now_ || playerHitUntil_ > now_ || screenFlashUntil_ > now_;
 }
 
 void App::tick(uint32_t now) {
@@ -372,8 +385,10 @@ void App::tick(uint32_t now) {
   if (screenFlashUntil_ && now >= screenFlashUntil_) { screenFlashUntil_ = 0; vdirty = true; }
   if (aimUntil_ && now >= aimUntil_) { aimUntil_ = 0; aim_.clear(); vdirty = true; }
   if (attacking_ && now - attackT0_ >= (uint32_t)jobSprites(g_.save.job).set.totalMs(kd::SpriteSet::Attack)) { attacking_ = false; vdirty = true; }
+  if (sumAttacking_ && (!g_.dun.player.hasSummon || now - sumAtkT0_ >= (uint32_t)summonSprites(g_.dun.player.summon.idx).set.totalMs(kd::SpriteSet::Attack))) { sumAttacking_ = false; vdirty = true; }
+  if (sumHitUntil_ && now >= sumHitUntil_) { sumHitUntil_ = 0; vdirty = true; }
   bool was = animating_;
-  animating_ = attacking_ || !tweens_.empty() || !floats_.empty() || !flashes_.empty() || hitUntil_ || playerHitUntil_ || screenFlashUntil_;
+  animating_ = attacking_ || sumAttacking_ || sumHitUntil_ || !tweens_.empty() || !floats_.empty() || !flashes_.empty() || hitUntil_ || playerHitUntil_ || screenFlashUntil_;
   if (scr_ == Scr::Dungeon && ((animating_ && now - lastAnimPaint_ >= 40) || vdirty || (was && !animating_))) invalidate(view_.x, view_.y, view_.w, view_.h);
   if ((scr_ == Scr::Dungeon || scr_ == Scr::Job) && over_ == Over::None && !animating_ && !dirty_) {
     JobSprites& js = jobSprites(scr_ == Scr::Job ? jobSel_ : g_.save.job);
@@ -383,6 +398,16 @@ void App::tick(uint32_t now) {
         lastIdleFrame_ = f;
         if (scr_ == Scr::Dungeon) { int w = js.set.w(kd::SpriteSet::Idle), h = js.set.h(kd::SpriteSet::Idle); invalidate(ppx_ + T / 2 - w / 2 - 2, ppy_ + T - h - 6, w + 4, h + 10); }
         else if (b_.round) invalidate(0, 0, b_.w, 120); else invalidate(0, 0, b_.w, 49);
+      }
+    }
+  }
+  if (scr_ == Scr::Dungeon && over_ == Over::None && !animating_ && g_.dun.player.hasSummon) {
+    const kd::SummonUnit& su = g_.dun.player.summon; JobSprites& ss = summonSprites(su.idx);
+    if (ss.set.ok()) {
+      int f = ss.set.frame(kd::SpriteSet::Idle, su.dirIdx, now).index;
+      if (f != lastSumIdle_) {
+        lastSumIdle_ = f; int w = ss.set.w(kd::SpriteSet::Idle), h = ss.set.h(kd::SpriteSet::Idle);
+        invalidate(ppx_ + (su.tx - g_.dun.player.tx) * T + T / 2 - w / 2 - 2, ppy_ + (su.ty - g_.dun.player.ty) * T + T - h - 6, w + 4, h + 10);
       }
     }
   }
