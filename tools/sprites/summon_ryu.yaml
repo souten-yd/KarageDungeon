@@ -1,0 +1,178 @@
+spritekiln: 1
+name: summon_ryu
+kind: character
+size: 64
+directions: [s, se, e, ne, n]
+shadow: null
+palette: gothic
+camera: {pitch: 38, scale: 0.040, center: [0.0, 0.52, -0.1]}
+# 炎竜 リュウ: 橙赤の小さな竜。四足・大きな耳・コウモリの翼・長い尾（先に炎）・火を吐く
+brief: {summary: 橙赤の小竜。翼・長い尾・火球, must_keep: [橙赤の体, 薄い黄の腹, 翼, 長い尾, 尾の先の炎, 火を吐く口], simplify: []}
+ramps:
+  scale: ["#3a0c04", "#8a2208", "#d04810", "#f87820", "#ffb050"]
+  belly: ["#5a2a10", "#a85a28", "#e0904c", "#ffc078", "#fff0b0"]
+  wing:  ["#4a0a06", "#962010", "#d84018", "#ff6c30", "#ffa060"]
+  eye:   ["#100808", "#100808", "#fff8e0", "#fff8e0", "#fff8e0"]
+  flame: ["#c01800", "#ff5000", "#ff9a10", "#ffd040", "#fff8c0"]
+materials:
+  scale: {ramp: scale}
+  belly: {ramp: belly}
+  wing: {ramp: wing, two_sided: true}
+  eye: {ramp: eye, bands: [0, 2]}
+  flame: {ramp: flame, emissive: true, band: 3}
+channels:
+  root: [0, 0, 0]
+  bob: 0
+  lean: 0
+  twist: 0
+  head_pitch: 0
+  head_yaw: 0
+  jaw: 0
+  tail: 0
+  tail_lift: 0
+  wing_L: 0.3
+  flap: 0
+  fire: 0
+  ffoot_L: [0.16, 0, 0.22]
+  bfoot_L: [0.16, 0, -0.18]
+bones:
+  body: {parent: root, pos: "[0, 0.36 + bob, 0]", rot: "[lean, twist, 0]"}
+  neck: {parent: body, pos: [0, 0.2, 0.2]}
+  head: {parent: neck, pos: [0, 0.14, 0.1], rot: "[head_pitch, head_yaw, 0]"}
+  jawb: {parent: head, pos: [0, -0.07, 0.1], rot: "[jaw, 0, 0]"}
+  fhip_L: {parent: body, pos: [0.13, -0.08, 0.17]}
+  bhip_L: {parent: body, pos: [0.14, -0.08, -0.15]}
+  ffoot_L: {parent: root, pos: "ffoot_L"}
+  bfoot_L: {parent: root, pos: "bfoot_L"}
+  t0: {parent: body, pos: [0, 0.0, -0.25]}
+  t1: {parent: body, pos: "[0.1*sin(tail), -0.04 + tail_lift*0.3, -0.5]"}
+  t2: {parent: body, pos: "[0.2*sin(tail-0.8), -0.1 + tail_lift*0.6, -0.76]"}
+  t3: {parent: body, pos: "[0.26*sin(tail-1.6), 0.0 + tail_lift, -0.98]"}
+  wroot_L: {parent: body, pos: [0.1, 0.24, -0.06]}
+  wwrist_L: {parent: body, pos: "[0.3 + 0.28*wing_L, 0.45 + 0.25*wing_L + 0.2*flap, -0.14]"}
+  wtip1_L: {parent: body, pos: "[0.48 + 0.4*wing_L, 0.34 + 0.2*wing_L + 0.3*flap, -0.28]"}
+  wtip2_L: {parent: body, pos: "[0.4 + 0.32*wing_L, 0.1 + 0.15*wing_L + 0.28*flap, -0.3]"}
+  wmem_L: {parent: body, pos: [0.1, 0.06, -0.18]}
+  mouth: {parent: head, pos: [0, -0.04, 0.34]}
+parts:
+  body:
+    material: scale
+    space: body
+    blend: 0.08
+    prims:
+      - ellipsoid: {c: [0, 0, 0], r: [0.22, 0.2, 0.3]}
+      - ellipsoid: {c: [0, 0.05, 0.2], r: [0.18, 0.18, 0.17]}
+      - cone: {a: [0, 0.14, 0.2], b: [0, 0.3, 0.3], r: [0.12, 0.1]}
+  belly:
+    material: belly
+    space: body
+    blend: 0.04
+    prims:
+      - ellipsoid: {c: [0, -0.07, 0.07], r: [0.15, 0.16, 0.26]}
+  head:
+    material: scale
+    space: head
+    blend: 0.05
+    prims:
+      - ellipsoid: {c: [0, 0, 0], r: [0.2, 0.17, 0.19]}
+      - ellipsoid: {c: [0, -0.03, 0.17], r: [0.12, 0.09, 0.13]}
+  jaw:
+    material: belly
+    space: jawb
+    prims:
+      - ellipsoid: {c: [0, -0.01, 0.1], r: [0.09, 0.04, 0.12]}
+  ear_L:
+    material: wing
+    space: head
+    prims:
+      - cone: {a: [0.12, 0.1, -0.04], b: [0.3, 0.32, -0.12], r: [0.07, 0.01]}
+  horn:
+    material: belly
+    space: head
+    prims:
+      - cone: {a: [0.06, 0.15, -0.06], b: [0.08, 0.28, -0.18], r: [0.035, 0.005]}
+      - cone: {a: [-0.06, 0.15, -0.06], b: [-0.08, 0.28, -0.18], r: [0.035, 0.005]}
+  eye_L:
+    material: eye
+    space: head
+    prims:
+      - sphere: {c: [0.1, 0.07, 0.13], r: 0.05}
+  foreleg_L:
+    material: scale
+    blend: 0.03
+    prims:
+      - cone: {a: "@fhip_L", b: "@ffoot_L", r: [0.085, 0.055]}
+      - ellipsoid: {c: {at: ffoot_L, off: [0, 0.015, 0.05]}, r: [0.07, 0.04, 0.09]}
+  hindleg_L:
+    material: scale
+    blend: 0.03
+    prims:
+      - ellipsoid: {c: {between: ["@bhip_L", "@bfoot_L"], t: 0.3}, r: [0.1, 0.12, 0.13]}
+      - cone: {a: "@bhip_L", b: "@bfoot_L", r: [0.085, 0.055]}
+      - ellipsoid: {c: {at: bfoot_L, off: [0, 0.015, 0.05]}, r: [0.07, 0.04, 0.09]}
+  tail:
+    material: scale
+    blend: 0.03
+    prims:
+      - chain: {pts: ["@t0", "@t1", "@t2", "@t3"], r: [0.11, 0.08, 0.05, 0.03]}
+  tailflame:
+    material: flame
+    blend: 0.03
+    prims:
+      - ellipsoid: {c: {at: t3, off: [0, 0.07, -0.05]}, r: [0.07, 0.12, 0.07]}
+  wingbones_L:
+    material: scale
+    blend: 0.015
+    prims:
+      - cone: {a: "@wroot_L", b: "@wwrist_L", r: [0.045, 0.03]}
+      - cone: {a: "@wwrist_L", b: "@wtip1_L", r: [0.025, 0.008]}
+      - cone: {a: "@wwrist_L", b: "@wtip2_L", r: [0.025, 0.008]}
+  wing_L:
+    material: wing
+    prims:
+      - membrane: {hub: "@wwrist_L", ring: ["@wroot_L", "@wtip1_L", "@wtip2_L", "@wmem_L"], th: 0.012, scallop: [1, 2], fill_root: true}
+  fire:
+    when: "fire > 0"
+    material: flame
+    space: mouth
+    blend: 0.05
+    prims:
+      - sphere: {c: "[0, 0, 0.1*fire]", r: "0.06 + 0.08*fire"}
+      - ellipsoid: {c: "[0, 0, 0.0]", r: [0.05, 0.05, "0.12*fire"]}
+animations:
+  idle:
+    frames: 6
+    ms: 150
+    channels:
+      bob: "0.02*sin(p)"
+      head_pitch: "0.06*sin(p - 0.6)"
+      tail: "0.8*sin(p)"
+      tail_lift: "0.05*sin(p - 1.0)"
+      wing_L: "0.25 + 0.05*sin(p)"
+      flap: "0.15*sin(p - 0.5)"
+  walk:
+    frames: 8
+    ms: 110
+    channels:
+      bob: "-0.025*cos(2*p)"
+      lean: 0.05
+      twist: "0.06*cos(p)"
+      tail: "p + 0.5"
+      tail_lift: "0.04*cos(2*p)"
+      wing_L: 0.22
+      flap: "0.12*cos(2*p)"
+      ffoot_L: "[0.16, 0.1*pos(-sin(p)), 0.22 + 0.16*cos(p)]"
+      bfoot_L: "[0.16, 0.1*pos(sin(p)), -0.18 - 0.16*cos(p)]"
+  attack:
+    loop: false
+    keys:
+      - ms: 100
+        set: {lean: -0.2, head_pitch: -0.4, jaw: 0.5, wing_L: 0.7, flap: 0.4, bob: 0.03}
+      - ms: 150
+        set: {lean: -0.3, head_pitch: -0.5, jaw: 0.9, wing_L: 0.85, flap: 0.5, bob: 0.04, fire: 0.5, tail: 0.5}
+      - ms: 130
+        set: {lean: -0.1, head_pitch: -0.15, jaw: 1.0, wing_L: 0.8, flap: 0.1, fire: 1.0, tail: 1.0}
+      - ms: 130
+        set: {lean: 0.0, head_pitch: 0.0, jaw: 0.3, wing_L: 0.5, fire: 0.6, tail: 1.4}
+      - ms: 120
+        set: {wing_L: 0.3, jaw: 0.0, fire: 0.0}

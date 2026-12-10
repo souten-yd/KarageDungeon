@@ -1,0 +1,26 @@
+spritekiln: 1
+name: hero
+extends: humanoid
+shadow: null
+camera: {pitch: 38, scale: 0.048, center: [0.0, 0.97, 0]}
+# 勇者: 銀の鎧・赤いマント・青い腰布・剣。元の絵は web/assets/hero.png
+brief:
+  summary: 銀の鎧の勇者。丸い兜、赤いマント、青い腰布、剣
+  must_keep: [銀の鎧, 赤いマント, 剣]
+  simplify: [紋章なし]
+ramps:
+  tabard: ["#0e1430", "#1b2a5c", "#2d4a96", "#4a72c8", "#7ea0e8"]
+  orange: ["#2a1208", "#5c2a10", "#92501c", "#c8802c", "#f0b050"]
+materials:
+  hair: {ramp: orange}
+  skin: {ramp: skin, gamma: 0.5}
+  cloth: {ramp: tabard}
+  steel: {ramp: steel, finish: metal, gamma: 0.7}
+parts:
+  torso: {material: steel}
+  arm_L: {material: steel}
+  leg_L: {material: steel}
+use:
+  - {kit: helmet, with: {crest: 0.12, trim: true, opening: 0.34, brow: 0.27, low: 0.07, nasal: false}}
+  - {kit: cape}
+  - {kit: sword, as: sword, at: wrist_R, with: {length: 0.64, width: 0.09, guard: 0.2, tilt: 0.9}}
