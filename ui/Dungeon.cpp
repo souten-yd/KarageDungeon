@@ -22,8 +22,10 @@ void App::entPos(int uid, int tx, int ty, float& fx, float& fy, bool* moving) co
   if (p >= 1) return;
   if (p < 0) p = 0;
   for (auto& t : tweens_) if (t.uid == uid) {
-    if (abs(t.tx - t.fx) > 3 || abs(t.ty - t.fy) > 3) return;   // 遠くへ飛ぶ移動（転移など）は滑らせない
-    fx = t.fx + (t.tx - t.fx) * p; fy = t.fy + (t.ty - t.fy) * p;
+    int ax = t.fx, ay = t.fy, bx = t.tx, by = t.ty; float q = p;
+    if (t.mid) { if (p < 0.5f) { bx = t.mx; by = t.my; q = p * 2; } else { ax = t.mx; ay = t.my; q = (p - 0.5f) * 2; } }   // 2 歩は途中のマスを通る
+    if (abs(bx - ax) > 3 || abs(by - ay) > 3) return;   // 遠くへ飛ぶ移動（転移など）は滑らせない
+    fx = ax + (bx - ax) * q; fy = ay + (by - ay) * q;
     if (moving) *moving = true;
     return;
   }
@@ -256,19 +258,31 @@ void App::drawView() {
       if (pl.guardT > 0) c_.circle(cx, sy + T / 2, T / 2 + 4, 1, rgb(138, 232, 255));
       continue;
     }
-    float fx, fy; bool mv; const char* name; bool flip; int uid;
-    if (en.kind == 1) { uid = -2; entPos(uid, pl.summon.tx, pl.summon.ty, fx, fy, &mv); name = nullptr; flip = kd::DIRS[pl.summon.dirIdx & 7][0] < 0; }
-    else { uid = en.e->uid; entPos(uid, en.e->tx, en.e->ty, fx, fy, &mv); name = en.e->defIdx >= 0 && kd::ENEMIES[en.e->defIdx].mimic ? "chest" : en.e->id; flip = kd::DIRS[en.e->dirIdx & 7][0] < 0; }
+    if (en.kind == 1) {   // 召喚獣: 向き・動きで描き分ける（ジョブと同じ絵の束）
+      const kd::SummonUnit& su = pl.summon; float fx, fy; bool mv; entPos(-2, su.tx, su.ty, fx, fy, &mv);
+      int sx = sxOf(fx), sy = syOf(fy), cx = sx + T / 2, by = sy + T - 1;
+      if (!onBand(sy - 3 * T, 5 * T)) continue;
+      JobSprites& ss = summonSprites(su.idx);
+      int anim = sumAttacking_ ? kd::SpriteSet::Attack : mv ? kd::SpriteSet::Walk : kd::SpriteSet::Idle;
+      uint32_t at = sumAttacking_ ? now_ - sumAtkT0_ : mv ? now_ - tweenT0_ : now_;
+      c_.blend(cx - T / 3, by - 2, T * 2 / 3, 3, BLACK, 90);
+      drawBundle(ss, anim, su.dirIdx & 7, at, cx, by, sumHitUntil_ ? TintDark : TintNone);
+      int hh = ss.set.ok() ? ss.set.footY(kd::SpriteSet::Idle) : T;
+      if (su.hp < su.hpMax && su.hpMax > 0) { int w = T - 4, bh = T > 24 ? 4 : 3; c_.fill(cx - w / 2, by - hh - 5, w, bh, BLACK); int fw = (int)((double)w * su.hp / su.hpMax); c_.fill(cx - w / 2, by - hh - 5, fw < 1 ? 1 : fw, bh, GREEN); }
+      char b2[8]; snprintf(b2, sizeof b2, "%d", su.stage); c_.textOutlined(S, cx + T / 2 - 2, by - S.h(), b2, GOLD, C);
+      continue;
+    }
+    float fx, fy; bool mv; entPos(en.e->uid, en.e->tx, en.e->ty, fx, fy, &mv);
+    int uid = en.e->uid; const char* name = en.e->defIdx >= 0 && kd::ENEMIES[en.e->defIdx].mimic ? "chest" : en.e->id; bool flip = kd::DIRS[en.e->dirIdx & 7][0] < 0;
     int sx = sxOf(fx), sy = syOf(fy), cx = sx + T / 2, by = sy + T - 1;
-    Image im = en.kind == 1 ? img(noExt(kd::SUMMONS[pl.summon.idx].img).c_str()) : img(name);
+    Image im = img(name);
     if (!onBand(by - im.h - 20, im.h + 24)) continue;
     c_.blend(cx - im.w / 3, by - 2, im.w * 2 / 3, 3, BLACK, 90);
     bool hitNow = false;
-    if (en.kind == 0 && hitUntil_) for (int u : hitUids_) if (u == uid) hitNow = true;
+    if (hitUntil_) for (int u : hitUids_) if (u == uid) hitNow = true;
     if (im.ok()) c_.image(im, mv ? 1 : 0, cx - im.w / 2, by - im.h, flip, hitNow ? TintWhite : TintNone);
-    else c_.disc(cx, sy + T / 2, T / 3, en.kind == 0 ? rgb24(en.e->col) : GREEN);
+    else c_.disc(cx, sy + T / 2, T / 3, rgb24(en.e->col));
     int top = by - (im.ok() ? im.h : T) - 5;
-    if (en.kind == 1) { char b2[8]; snprintf(b2, sizeof b2, "%d", pl.summon.stage); c_.textOutlined(S, cx + im.w / 2 - 2, by - S.h(), b2, GOLD, C); continue; }
     const kd::Enemy& e = *en.e; bool boss = e.mini || e.kind == kd::EnemyKind::Boss;
     if (e.hp < e.hpMax && !boss) { int w = T - 4, hh = T > 24 ? 4 : 3; c_.fill(cx - w / 2, top, w, hh, BLACK); int fw = (int)((double)w * e.hp / e.hpMax); c_.fill(cx - w / 2, top, fw < 1 ? 1 : fw, hh, RED); }
     if (e.chargeWarn.active) c_.textOutlined(S, cx, top - S.h(), "!突進", rgb(255, 110, 80), C);

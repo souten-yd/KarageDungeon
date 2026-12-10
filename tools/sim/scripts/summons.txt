@@ -1,0 +1,88 @@
+# 召喚獣の見本（5 体の待機・攻撃・召喚獣舎の選択）
+act newgame 3
+wait 3200
+gold 5000
+mp 90
+summon 0 1
+summon 1 2
+summon 2 3
+summon 3 4
+summon 4 5
+open shop 3
+shot stable-0-carry
+c: tap 160 130
+s: key A
+s: key A
+shot stable-1-row
+c: tap 160 40
+c: tap 250 218
+s: key A long
+s: key A long
+s: key B
+shot stable-2-picked
+wait 3200
+carry 0
+floor 5
+wait 3200
+calm
+mp 90
+act skill 0
+wait 3200
+shot sum-ken-idle
+sumatk
+wait 120
+shot sum-ken-atk
+wait 900
+town
+carry 1
+floor 5
+wait 3200
+calm
+mp 90
+act skill 0
+wait 3200
+shot sum-ryu-idle
+sumatk
+wait 120
+shot sum-ryu-atk
+wait 900
+town
+carry 2
+floor 5
+wait 3200
+calm
+mp 90
+act skill 0
+wait 3200
+shot sum-kame-idle
+sumatk
+wait 120
+shot sum-kame-atk
+wait 900
+town
+carry 3
+floor 5
+wait 3200
+calm
+mp 90
+act skill 0
+wait 3200
+shot sum-hotori-idle
+sumatk
+wait 120
+shot sum-hotori-atk
+wait 900
+town
+carry 4
+floor 5
+wait 3200
+calm
+mp 90
+act skill 0
+wait 3200
+shot sum-kitsune-idle
+sumatk
+wait 120
+shot sum-kitsune-atk
+wait 900
+town

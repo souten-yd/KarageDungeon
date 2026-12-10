@@ -390,3 +390,5 @@ core は時間を持たず、出来事の列を返す（PORT_PLAN 3 章）。ui 
 - メニューの「中断」は「中断しておわる」（確かめの後にランチャーへ戻る）。記録は core が節目で保存した所まで。
 - 声（おばあさん・中ボス）は本体に無い。SD かストリーミングに `sfx/voice_*.kda` があれば鳴る。
 - **キャラ（5 ジョブ）は SpriteKiln の絵の束**（2026-12-10）: `job_<job>_{idle,walk,attack}.kds` と `job_<job>.idx` を `ui/SpriteSet.h` で読み、core の向き（`dun.player.dirIdx`）と動きで描き分ける（`App::drawJob`）。待機は idle を繰り返す（コマが変わったときだけ、自分のまわりの小さな四角を描き直す）・歩く拍の間は walk・Attack／Skill の Action で attack を 1 回。足もと（`footY` の行・コマの中央）をマスの下端の中央へ。ジョブ選択のタブ・弧も同じ絵（下向きの idle）。旧の `hero.png` 系は使わない。見本: `tools/sim/run.sh sprites`（8 方向の待機と攻撃・各ジョブ）。
+- **召喚獣も SpriteKiln の絵の束**（2026-12-10）: `summon_<id>_{idle,walk,attack}.kds`＋`summon_<id>.idx` を `App::summonSprites` が読み、`pl.summon.dirIdx` で向きを描き分ける。`SummonMoved` → walk（同じ番の 2 歩は途中のマスを通して補間。雷鳥）、`SummonAttacked` → attack を 1 回、`SummonHit` → 暗い影を 1 拍。HP が減ると緑のバー。待機のコマは自分と同じく、変わったときだけ小さな四角を描き直す。
+- **召喚獣舎**: 一覧のアイコンは `summon_<id>_icon`。先頭に「連れて行く」の行を足した（右に今の召喚獣。実行の「替える」を押すたびに、育てた物の次へ = `Action::pickSummon`）。連れて行く物の名前の頭に ◎。設定の行と同じ作りなので、CoreS3 は押す、StopWatch は A で行・B で替える、のまま使える。説明の頭に動きの要点（炎竜【離れて撃つ】・鉄亀【敵を押し戻す】・雷鳥【1ターンに2マス】）。見本: `tools/sim/run.sh summons`。

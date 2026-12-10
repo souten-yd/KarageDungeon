@@ -31,6 +31,7 @@ class App {
   void debugOpen(Scr s, int arg = 0);
   void debugOverlay(Over o);
   void debugAct(const kd::Action& a) { act(a); }
+  void debugSummonAttack() { sumAttacking_ = true; sumAtkT0_ = now_; animating_ = true; }
   void redrawAll() { invalidate(); }
 
  private:
@@ -124,7 +125,7 @@ class App {
   // ダンジョンの見せ方
   struct Float { float x, y; std::string s; uint16_t col; uint32_t t0; };
   struct Flash { int16_t tx, ty; uint16_t col; uint32_t until; };
-  struct Tween { int uid; int fx, fy, tx, ty; };   // uid -1 = 自分, -2 = 召喚獣
+  struct Tween { int uid; int fx, fy, tx, ty; bool mid = false; int mx = 0, my = 0; };   // uid -1 = 自分, -2 = 召喚獣。mid = 2 歩（途中のマスを通る）
   std::vector<Float> floats_; std::vector<Flash> flashes_; std::vector<Tween> tweens_; std::vector<int> hitUids_;
   uint32_t tweenT0_ = 0, tweenDur_ = 90, hitUntil_ = 0, playerHitUntil_ = 0, screenFlashUntil_ = 0, lastAnimPaint_ = 0;
   bool animating_ = false;
@@ -141,8 +142,13 @@ class App {
   void layoutDungeon();
   // キャラの絵の束（向き・動きで描き分ける。ui/SpriteSet.h）
   struct JobSprites { bool tried = false; kd::SpriteSet set; Image im[3]; };
-  JobSprites jobs_[kd::JOB_COUNT];
+  JobSprites jobs_[kd::JOB_COUNT], summons_[5];
   JobSprites& jobSprites(int job);
+  JobSprites& summonSprites(int idx);
+  void loadBundle(JobSprites& js, const std::string& base);
+  void drawBundle(JobSprites& js, int anim, int dir8, uint32_t t, int footX, int footY, Tint tint = TintNone);
+  uint32_t sumAtkT0_ = 0, sumHitUntil_ = 0; bool sumAttacking_ = false; int lastSumIdle_ = -1;
+  int carriedSummon() const;   // 連れて行く召喚獣（いなければ -1）
   // 足もと（下端の中央）を (footX, footY) に合わせて描く
   void drawJob(int job, int anim, int dir8, uint32_t t, int footX, int footY, Tint tint = TintNone);
   uint32_t attackT0_ = 0; bool attacking_ = false; int lastIdleFrame_ = -1;
